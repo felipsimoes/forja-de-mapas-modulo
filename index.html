@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja de Mapas: mapas de RPG prontos para o Foundry VTT</title>
+<meta name="description" content="Editor de mapas de RPG no navegador e dentro do Foundry VTT, com paredes, portas, luzes, telhados, andares, sons e personagens. Guia completo com exemplos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231d4a44'/%3E%3Cpath d='M7 8h11v7h7v10H7z' fill='none' stroke='%23f5c518' stroke-width='3'/%3E%3C/svg%3E">
+<style>/* Spacing in steps of 4; letters 14, 15, 17, 20, 24, 44 and the headline; weights 400 and 600; corners 4 on controls, 8 on pictures. */
+:root {
+  --mat: #1d4a44; --mat-line: rgba(143, 196, 184, .16); --paper: #e4eae7; --sheet: #f5f8f6; --rule: #c3cfc9; --edge: #8fa59d; --ink: #14302b; --soft: #46605a; --blade: #f5c518; --ease: .15s cubic-bezier(.22, 1, .36, 1);
+  color-scheme: light; font: 17px/1.6 Bahnschrift, "DIN Alternate", "Segoe UI", Roboto, system-ui, sans-serif; color: var(--ink); background: var(--paper);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; }
+h1, h2, h3, h4, p, ul, ol, figure, dl, dd { margin: 0; }
+b, h1, h2, h3, h4, th { font-weight: 600; }
+ul, ol { padding-left: 1.3em; }
+img, canvas { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button, input, .principal, #indice a { transition: background-color var(--ease), border-color var(--ease), color var(--ease); }
+:focus-visible { outline: 3px solid #d9a900; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.pular { position: absolute; left: -999px; }
+.pular:focus { left: 16px; top: 16px; z-index: 5; padding: 8px 16px; background: var(--blade); color: var(--ink); }
+
+/* the cutting mat, with the inn on it: the lines around the map are the ones of its own squares, two by two */
+.topo { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 9fr); gap: 64px; align-items: center; overflow: clip; padding: 56px 0 48px max(32px, calc((100vw - 1480px) / 2)); color: #dcebe6; background: var(--mat); }
+.fala { display: grid; gap: 24px; }
+.marca { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 20px; line-height: 1; }
+.marca svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--blade); stroke-width: 3; }
+h1 { font-size: clamp(40px, 4.3vw, 68px); line-height: 1.04; font-stretch: 78%; letter-spacing: -.01em; color: #fff; text-wrap: balance; }
+.fala > p:not(.marca) { max-width: 44ch; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 8px; font-weight: 600; }
+.principal { padding: 10px 24px; border-radius: 4px; background: var(--blade); color: var(--ink); text-decoration: none; }
+.principal:hover { background: #ffd43a; }
+.mesa { position: relative; container-type: inline-size; }
+.mesa::before { content: ""; position: absolute; inset: -25cqw 0 -25cqw -25cqw; background: linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / 6.25cqw 6.25cqw, linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0 / 6.25cqw 6.25cqw; mask: linear-gradient(90deg, transparent 18cqw, #000 26cqw); }
+.mesa canvas { position: relative; width: 100%; background: #0d2420; border-radius: 8px 0 0 8px; opacity: 0; transition: opacity .4s; touch-action: manipulation; }
+.mesa canvas.pronta { opacity: 1; }
+.diz { font-size: 15px; }
+.mesa .diz { position: relative; width: fit-content; min-height: 32px; margin-top: 8px; padding: 4px 16px 4px 0; background: var(--mat); }
+#mesa-diz { color: var(--blade); }
+
+/* the guide */
+.corpo { display: grid; grid-template-columns: 256px minmax(0, 860px); gap: 64px; max-width: 1280px; margin: 0 auto; padding: 56px 32px 128px; }
+#indice { position: sticky; top: 0; align-self: start; max-height: 100vh; margin: -24px 0 0 -4px; padding: 24px 12px 40px 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; font-size: 15px; line-height: 20px; }
+#indice:hover, #indice:focus-within { scrollbar-color: var(--edge) transparent; }
+#indice summary { display: none; }
+#busca { width: 100%; height: 40px; padding: 0 12px; background: var(--sheet); border: 1px solid var(--edge); border-radius: 4px; }
+#indice ol, #indice ul { list-style: none; padding: 0; }
+#indice ol > li { margin-top: 24px; }
+#indice b { display: block; padding: 0 12px 4px; }
+#indice a { display: block; padding: 4px 12px; border-radius: 4px; color: var(--soft); text-decoration: none; }
+#indice a:hover { color: var(--ink); background: rgba(20, 48, 43, .06); }
+#indice a[aria-current] { color: var(--ink); background: rgba(20, 48, 43, .1); }
+.capitulo + .capitulo { margin-top: 96px; }
+h2 { font-size: 44px; line-height: 48px; font-stretch: 78%; letter-spacing: -.01em; }
+.topico { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 56px; }
+h2 + .topico { margin-top: 24px; }
+h3 { font-size: 24px; line-height: 28px; }
+h4 { font-size: 15px; color: var(--soft); }
+.topico > p, .topico > ul:not([class]), .passos, .duvidas { max-width: 66ch; }
+.topico li + li { margin-top: 8px; }
+.passos { padding-left: 1.3em; }
+kbd { padding: 1px 8px; font: inherit; font-size: 15px; background: var(--sheet); border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; white-space: nowrap; }
+code { font: 15px Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
+figcaption, .campo .diz { margin-top: 12px; font-size: 15px; line-height: 24px; color: var(--soft); max-width: 70ch; }
+.tela img, .troca img, .campo canvas, .capas img { width: 100%; border-radius: 8px; }
+.tela a { display: block; }
+.tela.menor { max-width: 640px; }
+.troca img { background: var(--mat); }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.troca .botoes, .campo canvas { margin-top: 12px; }
+.botoes button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 16px; font-size: 15px; line-height: 20px; text-align: left; background: var(--sheet); border: 1px solid var(--edge); border-radius: 4px; }
+.botoes button:hover { border-color: var(--ink); }
+.botoes button[aria-pressed="true"] { background: var(--mat); border-color: var(--mat); color: #fff; }
+.botoes i, .cores i, .cor { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(20, 48, 43, .55); }
+.cor { display: inline-block; margin-right: 8px; vertical-align: -1px; }
+.campo canvas { background: #0d2420; touch-action: manipulation; }
+.sons { display: grid; gap: 8px; }
+.sons button { padding-left: 12px; }
+.sons button::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--soft); clip-path: polygon(8% 0, 100% 50%, 8% 100%, 8% 50%); }
+.sons button[aria-pressed="true"]::before { background: var(--blade); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+.endereco { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 8px 0; padding: 12px 12px 12px 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+.endereco code { flex: 1 1 260px; }
+.endereco button { min-width: 96px; min-height: 36px; padding: 4px 16px; font-weight: 600; font-size: 15px; background: var(--blade); border: 0; border-radius: 4px; }
+.endereco button:hover { background: #ffd43a; }
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 24px; }
+th, td { padding: 8px 20px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+thead th { color: var(--soft); font-weight: 400; border-bottom-color: var(--edge); }
+.amostras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--lado), 46%), 1fr)); gap: 16px 12px; padding: 0; list-style: none; font-size: 14px; line-height: 16px; text-align: center; }
+.amostras li { margin: 0 !important; }
+.amostras i { display: block; margin-bottom: 8px; border-radius: 4px; background-repeat: no-repeat; }
+.cores { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 0; list-style: none; font-size: 15px; }
+.cores li { display: flex; align-items: center; gap: 8px; margin: 0 !important; }
+.topico details { border-bottom: 1px solid var(--rule); }
+.topico details + details { margin-top: -20px; }
+.topico summary { padding: 8px 0; font-weight: 600; cursor: pointer; }
+.topico summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.topico details > :not(summary) { padding: 8px 0 24px; }
+.capas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 32px 24px; padding: 0; list-style: none; }
+.capas li { display: grid; align-content: start; gap: 4px; margin: 0 !important; }
+.capas img { margin-bottom: 8px; }
+.capas small { font-size: 14px; line-height: 20px; color: var(--soft); }
+.capas p { font-size: 15px; line-height: 24px; }
+.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 32px; align-items: start; }
+.duvidas dt { font-weight: 600; }
+.duvidas dd + dt { margin-top: 20px; }
+
+@media (max-width: 900px) {
+  .topo { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 20px 24px; }
+  .mesa { margin: 0 -20px; } .mesa::before { display: none; } .mesa canvas { border-radius: 0; } .mesa .diz { padding: 4px 20px; }
+  .corpo { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 0 20px 80px; }
+  #indice { z-index: 2; max-height: 80vh; margin: 0 -20px; padding: 12px 20px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+  #indice summary { display: list-item; font-weight: 600; font-size: 17px; cursor: pointer; } #busca { margin-top: 12px; } #indice a { padding: 10px 12px; }
+  .botoes button, .endereco button { min-height: 40px; }
+  html { scroll-padding-top: 72px; } .capitulo + .capitulo { margin-top: 72px; } h2 { font-size: 40px; line-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="pular" href="#guia">Ir para o guia</a>
+<header class="topo">
+  <div class="fala">
+    <p class="marca"><svg viewBox="5 6 22 21" aria-hidden="true"><path d="M7 8h11v7h7v10H7z"/></svg>Forja de Mapas</p>
+    <h1>Mapas de RPG que chegam prontos no Foundry</h1>
+    <p>Desenhe as salas. As paredes, as portas, as luzes e o que cada jogador enxerga saem junto. No navegador, sem instalar nada, ou dentro do Foundry VTT 13 e 14.</p>
+    <p class="acoes"><a class="principal" href="forja.html">Abrir o editor</a><a href="#instalar">Instalar no Foundry</a></p>
+  </div>
+  <div class="mesa">
+    <canvas id="mesa" width="1792" height="1176" tabindex="0" role="img" aria-label="Estalagem vista por um jogador: só aparece o que ele enxerga. As setas movem o boneco e Enter abre a porta mais próxima."></canvas>
+    <p class="diz"><span>Ande pela estalagem: clique no mapa ou numa porta. Há uma secreta na cozinha.</span> <span id="mesa-diz" role="status"></span></p>
+  </div>
+</header>
+<div class="corpo" id="guia">
+  <nav id="indice" aria-label="Guia"><details open><summary>Guia</summary><input type="search" id="busca" placeholder="Procurar" aria-label="Procurar no guia">
+    <ol><li><b>Começar</b><ul><li><a href="#abrir">Abrir no navegador</a></li><li><a href="#instalar">Instalar no Foundry</a></li><li><a href="#primeiro">O primeiro mapa</a></li><li><a href="#sortear">Sortear um mapa</a></li><li><a href="#aventuras">Aventuras prontas</a></li><li><a href="#temas">Temas</a></li></ul></li><li><b>Desenhar</b><ul><li><a href="#sala">Salas</a></li><li><a href="#mobiliar">Mobiliar com um clique</a></li><li><a href="#prontas">Salas prontas</a></li><li><a href="#parede">Paredes, inclusive as invisíveis</a></li><li><a href="#porta">Portas e janelas</a></li><li><a href="#terreno">Terreno</a></li><li><a href="#caminho">Caminhos</a></li><li><a href="#objeto">Objetos</a></li><li><a href="#luz">Luzes</a></li><li><a href="#texto">Textos no mapa</a></li><li><a href="#telhado">Telhados</a></li><li><a href="#andares">Andares e escadas</a></li><li><a href="#estilo">Colorido, preto e branco ou grimdark</a></li><li><a href="#grid">Tamanho e grid</a></li></ul></li><li><b>Dar vida</b><ul><li><a href="#personagem">Personagens</a></li><li><a href="#area">Armadilhas e outras áreas</a></li><li><a href="#som">Sons</a></li><li><a href="#clima">Clima</a></li><li><a href="#versoes">Versões do mapa</a></li></ul></li><li><b>Preparar a sessão</b><ul><li><a href="#roteiro">Roteiro e notas</a></li><li><a href="#visao">Testar a visão</a></li></ul></li><li><b>Usar o que você já tem</b><ul><li><a href="#imagem">Um mapa pronto em imagem</a></li><li><a href="#biblioteca">Pacotes do Dungeondraft, zips e pastas</a></li></ul></li><li><b>No Foundry</b><ul><li><a href="#enviar">Enviar a cena</a></li><li><a href="#atualizar">Mudar um mapa que já está em jogo</a></li></ul></li><li><b>Exportar e imprimir</b><ul><li><a href="#exportar">Os formatos</a></li><li><a href="#imprimir">Imprimir em tamanho real</a></li></ul></li><li><b>Guardar</b><ul><li><a href="#arquivo">Salvar um mapa em arquivo</a></li><li><a href="#copia">Cópia de segurança</a></li></ul></li><li><b>Ajuda</b><ul><li><a href="#atalhos">Atalhos</a></li><li><a href="#duvidas">Se algo der errado</a></li><li><a href="#creditos">Créditos</a></li></ul></li></ol></details></nav>
+  <main>
+    <p id="nada" role="status" hidden>Nada com essas palavras. Tente uma só, como “porta” ou “chuva”.</p>
+    <section class="capitulo" aria-labelledby="c-comecar"><h2 id="c-comecar">Começar</h2><article class="topico" id="abrir"><h3>Abrir no navegador</h3><p>Clique em <a href="forja.html">Abrir o editor</a>. Não há cadastro nem instalação. A Forja inteira é uma página só: se quiser usá-la sem internet, <a href="forja.html" download="Forja de Mapas.html">baixe o arquivo</a> e dê dois cliques nele.</p><p>Use num computador, com mouse. O mapa se salva sozinho no navegador enquanto você trabalha, e o editor continua de onde você parou.</p>
+      <figure class="tela"><a href="img/editor.webp" style="max-width:1400px"><img src="img/editor.webp" alt="Editor com a Estalagem do Javali aberta: ferramentas à esquerda, opções do mapa ao lado e o desenho no centro." width="1400" height="860" loading="lazy"></a><figcaption>As ferramentas ficam à esquerda e as opções de cada uma, ao lado. Este guia usa a mesma estalagem em quase todos os exemplos.</figcaption></figure></article><article class="topico" id="instalar"><h3>Instalar no Foundry</h3><ol class="passos"><li>No Foundry, abra <b>Módulos</b> e clique em <b>Instalar Módulo</b>.</li><li>Cole este endereço no campo <b>Manifest URL</b>, no fim da janela, e instale:<div class="endereco"><code id="endereco">https://github.com/felipsimoes/forja-de-mapas-modulo/releases/latest/download/module.json</code><button type="button" id="copiar">Copiar</button></div></li><li>Abra o seu mundo e ative <b>Forja de Mapas</b> em Gerenciar Módulos.</li><li>Na aba <b>Cenas</b> aparecem dois botões: <b>Forja de Mapas</b> abre o editor, e <b>Importar mapa</b> recebe um mapa feito no navegador.</li></ol>
+      <p>Funciona no Foundry 13 e 14. O editor é o mesmo nos dois lugares, mas cada um guarda os seus mapas. Para levar tudo de um para o outro, veja <a href="#copia">Cópia de segurança</a>.</p></article><article class="topico" id="primeiro"><h3>O primeiro mapa</h3><ol class="passos"><li>Clique em <b>Novo mapa</b>, escolha o tema e <b>Mapa vazio</b>.</li><li>Com a ferramenta <b>Sala</b>, arraste para desenhar. As paredes nascem junto.</li><li>Clique na sala e escolha em <b>Mobiliar como</b> o que ela é.</li><li>Com a ferramenta <b>Porta</b>, clique numa parede.</li><li>Clique em <b>Exportar</b>. Dentro do Foundry, <b>Enviar para o Foundry</b> cria a cena na hora.</li></ol>
+      <p>Errou? <kbd>Ctrl</kbd> <kbd>Z</kbd> desfaz qualquer coisa, inclusive um andar excluído.</p></article><article class="topico" id="sortear"><h3>Sortear um mapa</h3><p>Em <b>Novo mapa</b> há quatro tipos de mapa que se desenham sozinhos, já mobiliados. <b>Sortear outro mapa</b> muda tudo, e o resultado é um mapa comum, que você edita como quiser.</p>
+      <figure class="troca" style="max-width:860px"><img src="img/gerador-masmorra.webp" alt="Mapa sorteado: Salas e corredores" width="792" height="528" loading="lazy"><div class="botoes" role="group" aria-label="Tipo de mapa"><button type="button" aria-pressed="true" data-img="img/gerador-masmorra.webp" data-alt="Mapa sorteado: Salas e corredores" data-texto="Masmorra, bunker ou base subterrânea">Salas e corredores</button><button type="button" aria-pressed="false" data-img="img/gerador-caverna.webp" data-alt="Mapa sorteado: Caverna" data-texto="Paredes irregulares e poças">Caverna</button><button type="button" aria-pressed="false" data-img="img/gerador-nave.webp" data-alt="Mapa sorteado: Nave espacial" data-texto="Ponte, corredor central e motores">Nave espacial</button><button type="button" aria-pressed="false" data-img="img/gerador-construcao.webp" data-alt="Mapa sorteado: Construção" data-texto="Casa, taverna ou posto com cômodos">Construção</button></div><figcaption><span>Masmorra, bunker ou base subterrânea</span></figcaption></figure>
+      <p>Com <b>Com uma aventura para jogar</b> ligado, vem também a história: pistas em ordem, vilão, aliado, armadilhas, sons e finais, com cada local descrito. É um rascunho para você mudar.</p>
+      <figure class="tela menor"><a href="img/tela-novo.webp" style="max-width:980px"><img src="img/tela-novo.webp" alt="Janela Novo mapa com temas, tipos de mapa e a prévia de uma aventura sorteada." width="980" height="820" loading="lazy"></a><figcaption>A prévia mostra o mapa e o resumo da aventura antes de criar</figcaption></figure></article><article class="topico" id="aventuras"><h3>Aventuras prontas</h3><p>São seis, de 3 a 4 horas cada, com mapa, elenco, armadilhas, sons e roteiro. Servem para qualquer sistema. Ficam na mesma janela de Novo mapa.</p>
+      <ul class="capas"><li><img src="img/capa-cartografo.webp" alt="" loading="lazy"><b>A Torre do Cartógrafo</b><small>Dungeon clássica</small><p>Um cartógrafo desenhou a própria torre com tanto capricho que a torre passou a obedecer ao papel. Agora alguém está usando a borracha.</p></li><li><img src="img/capa-moscas.webp" alt="" loading="lazy"><b>Mãe de Moscas</b><small>Grimdark</small><p>O último hospital da região recebe qualquer doente e não cobra nada. Também não devolve ninguém. O céu está preto de moscas, e amanhã acaba o mundo.</p></li><li><img src="img/capa-sino.webp" alt="" loading="lazy"><b>O Sino Afogado</b><small>Fantasia sombria</small><p>O sino de uma capela que afundou no brejo voltou a tocar. A cada badalada, alguém da vila levanta da cama e caminha até a água.</p></li><li><img src="img/capa-caliope.webp" alt="" loading="lazy"><b>Silêncio em Calíope-7</b><small>Terror espacial</small><p>Uma estação de pesquisa parou de responder há nove dias. Hoje ela voltou a transmitir, com a voz de alguém da própria equipe de resgate.</p></li><li><img src="img/capa-alvorada.webp" alt="" loading="lazy"><b>A Última Sessão na Mansão Alvorada</b><small>Mistério sobrenatural, 1927</small><p>Uma viúva rica convida os personagens para falar com o marido morto. Quando as luzes voltam, o médium sumiu, e há um quadro novo na parede.</p></li><li><img src="img/capa-carmesim.webp" alt="" loading="lazy"><b>Último Drinque no Néon Carmesim</b><small>Assalto cyberpunk</small><p>Um mensageiro tem provas de um crime gravadas num implante. À 1h da manhã, numa clínica atrás da pista de dança, alguém vai abrir a cabeça dele para pegá-las.</p></li></ul><p>Jogadores: os roteiros completos, com os segredos, vêm dentro do programa.</p></article><article class="topico" id="temas"><h3>Temas</h3><p>O tema põe à frente os pisos, paredes, objetos, sons e retratos que combinam. O resto continua a um clique, em <b>De outros temas</b>.</p>
+      <figure class="troca" style="max-width:845px"><img src="img/tema-fantasia.webp" alt="Mapa no tema Fantasia" width="768" height="528" loading="lazy"><div class="botoes" role="group" aria-label="Tema"><button type="button" aria-pressed="true" data-img="img/tema-fantasia.webp" data-alt="Mapa no tema Fantasia" data-texto="">Fantasia</button><button type="button" aria-pressed="false" data-img="img/tema-espacial.webp" data-alt="Mapa no tema Espacial" data-texto="">Espacial</button><button type="button" aria-pressed="false" data-img="img/tema-cyberpunk.webp" data-alt="Mapa no tema Cyberpunk" data-texto="">Cyberpunk</button><button type="button" aria-pressed="false" data-img="img/tema-classica.webp" data-alt="Mapa no tema Clássica P&amp;B" data-texto="">Clássica P&B</button><button type="button" aria-pressed="false" data-img="img/tema-sombria.webp" data-alt="Mapa no tema Grimdark" data-texto="">Grimdark</button><button type="button" aria-pressed="false" data-img="img/tema-moderno.webp" data-alt="Mapa no tema Moderno" data-texto="">Moderno</button></div></figure></article></section><section class="capitulo" aria-labelledby="c-desenhar"><h2 id="c-desenhar">Desenhar</h2><article class="topico" id="sala"><h3>Salas</h3><p>Arraste para criar uma sala. Duas salas que se sobrepõem viram um ambiente só; duas que se encostam dividem a parede.</p>
+      <figure class="tela"><a href="img/tela-sala.webp" style="max-width:1120px"><img src="img/tela-sala.webp" alt="Ferramenta Sala com uma biblioteca recém-desenhada ao lado da cozinha." width="1120" height="700" loading="lazy"></a><figcaption>Com <b>Já vem como: Biblioteca</b>, a sala nasceu mobiliada assim que o mouse foi solto</figcaption></figure>
+      <ul><li><b>Forma:</b> retângulo, oval, ponto a ponto ou à mão livre.</li><li><b>Recortar</b> abre um buraco e levanta paredes em volta: um pátio, um poço, uma coluna.</li><li><b>Borda rochosa</b> deixa o contorno irregular, para cavernas e ruínas.</li><li><b>Manter contorno próprio</b> impede que a sala se abra ao cruzar outra.</li><li><b>Desgaste</b>, com a sala selecionada, envelhece o piso.</li><li>Puxe os cantos para mudar o tamanho. Portas, móveis e luzes vão junto quando você arrasta a sala.</li></ul>
+      <details><summary>Os 43 pisos e terrenos</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 0.000% 0.000%/900% auto"></i>Grama</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 12.500% 0.000%/900% auto"></i>Grama seca</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 25.000% 0.000%/900% auto"></i>Chão de floresta</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 37.500% 0.000%/900% auto"></i>Terra</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 50.000% 0.000%/900% auto"></i>Lama</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 62.500% 0.000%/900% auto"></i>Areia</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 75.000% 0.000%/900% auto"></i>Neve</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 87.500% 0.000%/900% auto"></i>Gelo</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 100.000% 0.000%/900% auto"></i>Rocha</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 0.000% 25.000%/900% auto"></i>Chão de caverna</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 12.500% 25.000%/900% auto"></i>Água</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 25.000% 25.000%/900% auto"></i>Água funda</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 37.500% 25.000%/900% auto"></i>Lava</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 50.000% 25.000%/900% auto"></i>Ácido</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 62.500% 25.000%/900% auto"></i>Laje de pedra</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 75.000% 25.000%/900% auto"></i>Laje escura</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 87.500% 25.000%/900% auto"></i>Laje com musgo</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 100.000% 25.000%/900% auto"></i>Paralelepípedo</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 0.000% 50.000%/900% auto"></i>Mármore xadrez</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 12.500% 50.000%/900% auto"></i>Mármore claro</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 25.000% 50.000%/900% auto"></i>Tábuas</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 37.500% 50.000%/900% auto"></i>Tábuas escuras</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 50.000% 50.000%/900% auto"></i>Taco</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 62.500% 50.000%/900% auto"></i>Parquê espinha de peixe</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 75.000% 50.000%/900% auto"></i>Ladrilho hidráulico</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 87.500% 50.000%/900% auto"></i>Telhas de barro</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 100.000% 50.000%/900% auto"></i>Teto de vidro</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 0.000% 75.000%/900% auto"></i>Azulejo</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 12.500% 75.000%/900% auto"></i>Carpete</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 25.000% 75.000%/900% auto"></i>Carpete adamascado</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 37.500% 75.000%/900% auto"></i>Concreto</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 50.000% 75.000%/900% auto"></i>Asfalto</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 62.500% 75.000%/900% auto"></i>Asfalto molhado</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 75.000% 75.000%/900% auto"></i>Piso com néon</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 87.500% 75.000%/900% auto"></i>Placa de metal</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 100.000% 75.000%/900% auto"></i>Painel escuro</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 0.000% 100.000%/900% auto"></i>Piso vazado</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 12.500% 100.000%/900% auto"></i>Piso clínico</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 25.000% 100.000%/900% auto"></i>Piso de carga</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 37.500% 100.000%/900% auto"></i>Espaço</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 50.000% 100.000%/900% auto"></i>Solo lunar</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 62.500% 100.000%/900% auto"></i>Solo marciano</li><li><i style="aspect-ratio:2/2;background:url(img/folha-pisos.webp) 75.000% 100.000%/900% auto"></i>Tapete orgânico</li></ul></details><details><summary>As 12 paredes</summary><ul class="amostras" style="--lado:128px"><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 0.000% 0.000%/600% auto"></i>Pedra</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 20.000% 0.000%/600% auto"></i>Tijolo</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 40.000% 0.000%/600% auto"></i>Madeira</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 60.000% 0.000%/600% auto"></i>Paliçada</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 80.000% 0.000%/600% auto"></i>Rocha</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 100.000% 0.000%/600% auto"></i>Cerca viva</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 0.000% 100.000%/600% auto"></i>Casco de nave</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 20.000% 100.000%/600% auto"></i>Divisória técnica</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 40.000% 100.000%/600% auto"></i>Concreto</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 60.000% 100.000%/600% auto"></i>Pedra escura</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 80.000% 100.000%/600% auto"></i>Lambri de madeira</li><li><i style="aspect-ratio:4/3;background:url(img/folha-paredes.webp) 100.000% 100.000%/600% auto"></i>Parede com néon</li></ul></details></article><article class="topico" id="mobiliar"><h3>Mobiliar com um clique</h3><p>Selecione a sala e escolha em <b>Mobiliar como</b>. Os móveis encostam nas paredes, deixam as portas livres e se ajeitam ao formato da sala. <b>Sortear outra arrumação</b> troca só o que a Forja colocou: o que você pôs à mão fica.</p>
+      <figure class="tela"><a href="img/tela-mobiliar.webp" style="max-width:1120px"><img src="img/tela-mobiliar.webp" alt="Sala da taverna selecionada, com o campo Mobiliar como e o botão Sortear outra arrumação." width="1120" height="700" loading="lazy"></a><figcaption>Se você importou objetos, <b>Com a sua arte, quando houver</b> usa os seus móveis no lugar dos da Forja</figcaption></figure>
+      <details><summary>Os 37 tipos de sala</summary><ul class="amostras" style="--lado:172px"><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 0.000%/500% auto"></i>Taverna</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 0.000%/500% auto"></i>Cozinha</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 0.000%/500% auto"></i>Quarto</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 0.000%/500% auto"></i>Dormitório</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 0.000%/500% auto"></i>Biblioteca</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 14.286%/500% auto"></i>Salão do trono</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 14.286%/500% auto"></i>Capela</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 14.286%/500% auto"></i>Arsenal</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 14.286%/500% auto"></i>Depósito</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 14.286%/500% auto"></i>Laboratório de alquimia</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 28.571%/500% auto"></i>Cela</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 28.571%/500% auto"></i>Cripta</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 28.571%/500% auto"></i>Sala de ritual</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 28.571%/500% auto"></i>Sala do tesouro</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 28.571%/500% auto"></i>Ponte de comando</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 42.857%/500% auto"></i>Alojamento</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 42.857%/500% auto"></i>Refeitório</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 42.857%/500% auto"></i>Enfermaria</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 42.857%/500% auto"></i>Laboratório</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 42.857%/500% auto"></i>Compartimento de carga</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 57.143%/500% auto"></i>Sala de máquinas</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 57.143%/500% auto"></i>Criogenia</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 57.143%/500% auto"></i>Hidroponia</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 57.143%/500% auto"></i>Sala de servidores</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 57.143%/500% auto"></i>Sala de estar</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 71.429%/500% auto"></i>Quarto</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 71.429%/500% auto"></i>Cozinha</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 71.429%/500% auto"></i>Banheiro</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 71.429%/500% auto"></i>Sala de jantar</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 71.429%/500% auto"></i>Escritório</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 85.714%/500% auto"></i>Garagem</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 85.714%/500% auto"></i>Salão de jogos</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 50.000% 85.714%/500% auto"></i>Bar</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 75.000% 85.714%/500% auto"></i>Boate</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 100.000% 85.714%/500% auto"></i>Clínica clandestina</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 0.000% 100.000%/500% auto"></i>Covil de hacker</li><li><i style="aspect-ratio:9/8;background:url(img/folha-salas.webp) 25.000% 100.000%/500% auto"></i>Depósito</li></ul></details></article><article class="topico" id="prontas"><h3>Salas prontas</h3><p>Gostou de uma sala? <b>Guardar para reusar</b> a deixa na ferramenta Sala, com portas, móveis, luzes e notas, para qualquer mapa. Também dá para guardar um grupo de objetos.</p>
+      <figure class="tela"><a href="img/tela-kit.webp" style="max-width:1120px"><img src="img/tela-kit.webp" alt="Salão do Javali sendo colocado em outro mapa, seguindo o mouse." width="1120" height="700" loading="lazy"></a><figcaption>O salão acompanha o mouse até você clicar. <kbd>Q</kbd> e <kbd>E</kbd> giram.</figcaption></figure></article><article class="topico" id="parede"><h3>Paredes, inclusive as invisíveis</h3><p>As paredes das salas saem sozinhas. A ferramenta <b>Parede</b> serve para o resto: uma divisória, a beira de um abismo, uma pedra que tapa a visão. São quatro tipos. Experimente cada um em volta da pedra:</p>
+      <div class="campo"><div class="botoes" role="group" aria-label="Tipo de parede"><button type="button" data-parede="solida" aria-pressed="true"><i style="background:#ffffbb"></i>Parede</button><button type="button" data-parede="invisivel" aria-pressed="false"><i style="background:#77e7e8"></i>Invisível</button><button type="button" data-parede="obstaculo" aria-pressed="false"><i style="background:#81b90c"></i>Obstáculo</button><button type="button" data-parede="veu" aria-pressed="false"><i style="background:#ca81ff"></i>Véu</button></div><canvas id="campo" width="1024" height="448" tabindex="0" role="img" aria-label="Boneco diante de uma pedra, com um orc e um goblin do outro lado. As setas do teclado movem o boneco."></canvas><p class="diz">Clique para andar. O escuro é o que o jogador não vê.</p></div>
+      <div class="tabela"><table><thead><tr><th scope="col">Tipo</th><th scope="col">Passa?</th><th scope="col">Enxerga?</th><th scope="col">Para quê</th></tr></thead><tbody><tr><th scope="row">Parede</th><td>Não</td><td>Não</td><td>Construções</td></tr><tr><th scope="row">Invisível</th><td>Não</td><td>Sim</td><td>Rio fundo, abismo, vitrine</td></tr><tr><th scope="row">Obstáculo</th><td>Não</td><td>O objeto sim, atrás dele não</td><td>Árvores, pedras, estátuas</td></tr><tr><th scope="row">Véu</th><td>Sim</td><td>Não</td><td>Cortina, fumaça, mata fechada</td></tr></tbody></table></div>
+      <figure class="tela"><a href="img/tela-parede.webp" style="max-width:1120px"><img src="img/tela-parede.webp" alt="Ferramenta Parede com as linhas do Foundry mostradas em cores sobre a estalagem." width="1120" height="700" loading="lazy"></a><figcaption>O botão <b>Paredes do Foundry</b>, na barra de cima, mostra as linhas exatas que vão para a cena. Paredes invisíveis nunca aparecem na imagem.</figcaption></figure></article><article class="topico" id="porta"><h3>Portas e janelas</h3><p>Clique numa parede e a abertura se encaixa, com o vão já feito. Portas podem começar trancadas, e a largura vai de meio a cinco quadrados.</p>
+      <ul class="amostras" style="--lado:190px"><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 0.000% 0.000%/400% auto"></i>Porta</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 33.333% 0.000%/400% auto"></i>Porta de ferro</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 66.667% 0.000%/400% auto"></i>Comporta</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 100.000% 0.000%/400% auto"></i>Secreta</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 0.000% 100.000%/400% auto"></i>Grade</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 33.333% 100.000%/400% auto"></i>Campo de força</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 66.667% 100.000%/400% auto"></i>Janela</li><li><i style="aspect-ratio:4/2;background:url(img/folha-aberturas.webp) 100.000% 100.000%/400% auto"></i>Passagem</li></ul>
+      <div class="tabela"><table><thead><tr><th scope="col">Tipo</th><th scope="col">No Foundry</th></tr></thead><tbody><tr><th scope="row">Porta</th><td>Abre e fecha no Foundry</td></tr><tr><th scope="row">Porta de ferro</th><td>Porta pesada, com som de metal</td></tr><tr><th scope="row">Comporta</th><td>Porta deslizante de nave</td></tr><tr><th scope="row">Secreta</th><td>Parece parede; só o mestre vê a porta</td></tr><tr><th scope="row">Grade</th><td>Porta que deixa ver do outro lado</td></tr><tr><th scope="row">Campo de força</th><td>Barreira de energia transparente</td></tr><tr><th scope="row">Janela</th><td>Deixa ver e iluminar, mas não passar</td></tr><tr><th scope="row">Passagem</th><td>Abertura livre na parede</td></tr></tbody></table></div>
+      <figure class="tela"><a href="img/tela-porta.webp" style="max-width:1120px"><img src="img/tela-porta.webp" alt="Ferramenta Porta com a lista de tipos de abertura." width="1120" height="700" loading="lazy"></a><figcaption>Uma porta nova tira do caminho os móveis que a Forja tinha colocado ali</figcaption></figure></article><article class="topico" id="terreno"><h3>Terreno</h3><p>Um pincel para grama, água, lava, neve e todo o resto. Ajuste o tamanho, a suavidade da borda e a força. <b>Automático</b> pinta o chão de fora ou o piso das salas, conforme onde você começa. <b>Cobrir o mapa todo</b> troca o terreno de base.</p>
+      <figure class="tela"><a href="img/tela-terreno.webp" style="max-width:1120px"><img src="img/tela-terreno.webp" alt="Ferramenta Terreno com a textura de água escolhida e um lago ao lado da estalagem." width="1120" height="700" loading="lazy"></a><figcaption>As teclas <kbd>[</kbd> e <kbd>]</kbd> mudam o tamanho do pincel</figcaption></figure></article><article class="topico" id="caminho"><h3>Caminhos</h3><p>Estradas, rios, cercas, trilhos, tubos: arraste à mão livre ou clique ponto a ponto e termine com <kbd>Enter</kbd>. Cercas e alambrados já bloqueiam a passagem sem tapar a visão.</p><ul class="amostras" style="--lado:128px"><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 0.000% 0.000%/600% auto"></i>Estrada de terra</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 20.000% 0.000%/600% auto"></i>Calçamento</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 40.000% 0.000%/600% auto"></i>Rua</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 60.000% 0.000%/600% auto"></i>Rio</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 80.000% 0.000%/600% auto"></i>Rio de lava</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 100.000% 0.000%/600% auto"></i>Cerca de madeira</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 0.000% 100.000%/600% auto"></i>Alambrado</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 20.000% 100.000%/600% auto"></i>Corda</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 40.000% 100.000%/600% auto"></i>Trilho</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 60.000% 100.000%/600% auto"></i>Tubulação</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 80.000% 100.000%/600% auto"></i>Cabos</li><li><i style="aspect-ratio:4/3;background:url(img/folha-caminhos.webp) 100.000% 100.000%/600% auto"></i>Faixa pintada</li></ul></article><article class="topico" id="objeto"><h3>Objetos</h3><p>São 169 desenhos, com busca pelo nome. <b>Colocar um</b> põe um de cada vez; <b>Espalhar</b> pinta vários, com tamanho e giro variados, bom para florestas e entulho.</p>
+      <figure class="tela"><a href="img/tela-objeto.webp" style="max-width:1120px"><img src="img/tela-objeto.webp" alt="Ferramenta Objeto com a lista de móveis e a estrela de favoritos." width="1120" height="700" loading="lazy"></a><figcaption>A estrela guarda o objeto nos <b>Favoritos</b>. Os usados há pouco ficam logo abaixo.</figcaption></figure>
+      <ul><li>Com o objeto selecionado, mude giro, tamanho, opacidade e camada: no chão, normal ou acima de tudo.</li><li><b>Bloqueio</b> diz se ele tapa a visão ou só a passagem. Árvores e estátuas já vêm certas.</li><li><b>Luz</b> faz do objeto uma fonte de luz.</li><li><b>Peça móvel</b> manda o objeto separado da imagem, para você arrastar ou esconder durante o jogo.</li></ul>
+      <details><summary>Mobília (32)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 0.000%/1300% auto"></i>Mesa</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 0.000%/1300% auto"></i>Mesa redonda</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 0.000%/1300% auto"></i>Cadeira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 0.000%/1300% auto"></i>Banco</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 0.000%/1300% auto"></i>Cama</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 0.000%/1300% auto"></i>Cama de casal</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 0.000%/1300% auto"></i>Estante de livros</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 0.000%/1300% auto"></i>Armário</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 0.000%/1300% auto"></i>Balcão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 0.000%/1300% auto"></i>Baú</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 0.000%/1300% auto"></i>Barril</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 0.000%/1300% auto"></i>Caixote</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 0.000%/1300% auto"></i>Lareira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 8.333%/1300% auto"></i>Trono</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 8.333%/1300% auto"></i>Livros</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 8.333%/1300% auto"></i>Planta em vaso</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 58.333%/1300% auto"></i>Candelabro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 75.000%/1300% auto"></i>Piano de cauda</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 75.000%/1300% auto"></i>Mesa de jantar posta</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 75.000%/1300% auto"></i>Mesa de sessão espírita</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 75.000%/1300% auto"></i>Gramofone</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 83.333%/1300% auto"></i>Relógio de pé</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 83.333%/1300% auto"></i>Poltrona de leitura</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 83.333%/1300% auto"></i>Escrivaninha</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 83.333%/1300% auto"></i>Espelho de parede</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 83.333%/1300% auto"></i>Cavalete com tela</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 83.333%/1300% auto"></i>Banheira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 83.333%/1300% auto"></i>Globo terrestre</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 83.333%/1300% auto"></i>Manequim</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 83.333%/1300% auto"></i>Mesa de bilhar</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 83.333%/1300% auto"></i>Móvel coberto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 83.333%/1300% auto"></i>Lustre</li></ul></details><details><summary>Masmorra (32)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 8.333%/1300% auto"></i>Coluna</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 8.333%/1300% auto"></i>Estátua</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 8.333%/1300% auto"></i>Altar</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 8.333%/1300% auto"></i>Sarcófago</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 8.333%/1300% auto"></i>Caldeirão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 8.333%/1300% auto"></i>Fonte</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 8.333%/1300% auto"></i>Poço</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 8.333%/1300% auto"></i>Escada</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 8.333%/1300% auto"></i>Escada em espiral</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 16.667%/1300% auto"></i>Alçapão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 16.667%/1300% auto"></i>Armadilha de espinhos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 16.667%/1300% auto"></i>Jaula</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 16.667%/1300% auto"></i>Tocha</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 16.667%/1300% auto"></i>Braseiro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 16.667%/1300% auto"></i>Velas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 16.667%/1300% auto"></i>Cristais</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 16.667%/1300% auto"></i>Ossos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 16.667%/1300% auto"></i>Teia de aranha</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 16.667%/1300% auto"></i>Escombros</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 58.333%/1300% auto"></i>Sino de bronze</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 58.333%/1300% auto"></i>Banco de igreja</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 58.333%/1300% auto"></i>Tesouro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 58.333%/1300% auto"></i>Urna funerária</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 58.333%/1300% auto"></i>Correntes</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 58.333%/1300% auto"></i>Alavanca</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 58.333%/1300% auto"></i>Relíquia no pedestal</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 66.667%/1300% auto"></i>Caixão aberto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 66.667%/1300% auto"></i>Esqueleto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 66.667%/1300% auto"></i>Suporte de armas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 66.667%/1300% auto"></i>Coluna quebrada</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 66.667%/1300% auto"></i>Ponte de tábuas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 83.333%/1300% auto"></i>Escadaria nobre</li></ul></details><details><summary>Natureza (21)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 16.667%/1300% auto"></i>Árvore</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 16.667%/1300% auto"></i>Pinheiro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 25.000%/1300% auto"></i>Árvore seca</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 25.000%/1300% auto"></i>Arbusto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 25.000%/1300% auto"></i>Flores</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 25.000%/1300% auto"></i>Capim</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 25.000%/1300% auto"></i>Cogumelos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 25.000%/1300% auto"></i>Pedra</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 25.000%/1300% auto"></i>Pedregulho</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 25.000%/1300% auto"></i>Tronco caído</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 25.000%/1300% auto"></i>Toco</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 25.000%/1300% auto"></i>Fogueira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 25.000%/1300% auto"></i>Tenda</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 25.000%/1300% auto"></i>Barco a remo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 25.000%/1300% auto"></i>Carroça</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 66.667%/1300% auto"></i>Raízes</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 66.667%/1300% auto"></i>Folhas caídas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 66.667%/1300% auto"></i>Tábuas boiando</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 66.667%/1300% auto"></i>Hera</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 66.667%/1300% auto"></i>Vitória-régia</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 66.667%/1300% auto"></i>Juncos</li></ul></details><details><summary>Nave e estação (30)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 33.333%/1300% auto"></i>Console</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 33.333%/1300% auto"></i>Poltrona de piloto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 33.333%/1300% auto"></i>Mesa holográfica</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 33.333%/1300% auto"></i>Criocápsula</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 33.333%/1300% auto"></i>Beliche</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 33.333%/1300% auto"></i>Maca médica</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 33.333%/1300% auto"></i>Reator</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 33.333%/1300% auto"></i>Motor</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 33.333%/1300% auto"></i>Servidores</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 33.333%/1300% auto"></i>Tanque de espécime</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 33.333%/1300% auto"></i>Caixa de carga</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 33.333%/1300% auto"></i>Contêiner</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 33.333%/1300% auto"></i>Armários de metal</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 41.667%/1300% auto"></i>Grade de ventilação</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 41.667%/1300% auto"></i>Escotilha</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 41.667%/1300% auto"></i>Luminária</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 41.667%/1300% auto"></i>Luz de alarme</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 41.667%/1300% auto"></i>Torreta</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 41.667%/1300% auto"></i>Robô</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 41.667%/1300% auto"></i>Caça espacial</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 41.667%/1300% auto"></i>Antena parabólica</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 41.667%/1300% auto"></i>Painel solar</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 66.667%/1300% auto"></i>Bancada hidropônica</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 75.000%/1300% auto"></i>Braço robótico</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 75.000%/1300% auto"></i>Cabos soltos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 75.000%/1300% auto"></i>Traje espacial</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 75.000%/1300% auto"></i>Tripulante caído</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 75.000%/1300% auto"></i>Cilindros de gás</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 75.000%/1300% auto"></i>Mesa de refeitório</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 75.000%/1300% auto"></i>Núcleo de dados</li></ul></details><details><summary>Planeta alienígena (7)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 41.667%/1300% auto"></i>Planta alienígena</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 41.667%/1300% auto"></i>Ovos alienígenas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 41.667%/1300% auto"></i>Raiz bulbosa</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 41.667%/1300% auto"></i>Cratera</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 50.000%/1300% auto"></i>Veículo de exploração</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 75.000%/1300% auto"></i>Micélio luminoso</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 75.000%/1300% auto"></i>Casulo</li></ul></details><details><summary>Cidade (34)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 50.000%/1300% auto"></i>Carro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 50.000%/1300% auto"></i>Carro dos anos 20</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 50.000%/1300% auto"></i>Moto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 50.000%/1300% auto"></i>Sofá</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 50.000%/1300% auto"></i>Televisão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 50.000%/1300% auto"></i>Mesa com computador</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 50.000%/1300% auto"></i>Geladeira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 50.000%/1300% auto"></i>Fogão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 50.000%/1300% auto"></i>Pia</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 50.000%/1300% auto"></i>Vaso sanitário</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 50.000%/1300% auto"></i>Máquina de venda</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 50.000%/1300% auto"></i>Poste de luz</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 58.333%/1300% auto"></i>Lixeira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 58.333%/1300% auto"></i>Caçamba</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 58.333%/1300% auto"></i>Cone</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 58.333%/1300% auto"></i>Hidrante</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 58.333%/1300% auto"></i>Barricada</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 91.667%/1300% auto"></i>Balcão com néon</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 91.667%/1300% auto"></i>Banqueta</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 91.667%/1300% auto"></i>Prateleira de bebidas</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 91.667%/1300% auto"></i>Mesa com drinques</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 91.667%/1300% auto"></i>Sofá em meia-lua</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 91.667%/1300% auto"></i>Cabine de DJ</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 91.667%/1300% auto"></i>Pista de dança</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 91.667%/1300% auto"></i>Caixa de som</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 91.667%/1300% auto"></i>Letreiro de néon</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 91.667%/1300% auto"></i>Holograma</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 91.667%/1300% auto"></i>Fliperama</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 91.667%/1300% auto"></i>Cadeira de implantes</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 100.000%/1300% auto"></i>Bancada com instrumentos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 8.333% 100.000%/1300% auto"></i>Cofre</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 16.667% 100.000%/1300% auto"></i>Moto futurista</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 100.000%/1300% auto"></i>Drone</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 33.333% 100.000%/1300% auto"></i>Sacos de lixo</li></ul></details><details><summary>Marcas no chão (13)</summary><ul class="amostras" style="--lado:92px"><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 25.000% 8.333%/1300% auto"></i>Tapete</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 16.667%/1300% auto"></i>Círculo ritual</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 66.667%/1300% auto"></i>Luz de vitral</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 83.333%/1300% auto"></i>Tapete redondo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 0.000% 91.667%/1300% auto"></i>Quadro caído</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 41.667% 100.000%/1300% auto"></i>Poça com reflexos</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 50.000% 100.000%/1300% auto"></i>Vidro quebrado</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 58.333% 100.000%/1300% auto"></i>Sangue</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 66.667% 100.000%/1300% auto"></i>Gosma</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 75.000% 100.000%/1300% auto"></i>Marca de explosão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 83.333% 100.000%/1300% auto"></i>Rachadura</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 91.667% 100.000%/1300% auto"></i>Papéis espalhados</li><li><i style="aspect-ratio:1/1;background:url(img/folha-objetos.webp) 100.000% 100.000%/1300% auto"></i>Área de pouso</li></ul></details></article><article class="topico" id="luz"><h3>Luzes</h3><p>Clique para acender. O brilho já aparece na imagem, e no Foundry a luz ilumina de verdade, com cor e animação. Cada uma tem alcance forte e fraco, cor, intensidade e movimento.</p><ul class="cores"><li><i style="background:#ff9a3c"></i>Tocha</li><li><i style="background:#ffb45e"></i>Vela</li><li><i style="background:#ff7b2e"></i>Fogueira</li><li><i style="background:#ffcf87"></i>Lampião</li><li><i style="background:#7f8cff"></i>Mágica</li><li><i style="background:#a9c4ee"></i>Luar</li><li><i style="background:#dcefff"></i>Luz fria</li><li><i style="background:#54d6ff"></i>Painel</li><li><i style="background:#4df0d0"></i>Reator</li><li><i style="background:#ff3b30"></i>Alerta</li><li><i style="background:#9be33a"></i>Tóxica</li><li><i style="background:#ffb45e"></i>Candelabro</li><li><i style="background:#ff3fb0"></i>Néon rosa</li><li><i style="background:#35d6ff"></i>Néon ciano</li><li><i style="background:#c65cff"></i>Luz de cultivo</li><li><i style="background:#38e8d0"></i>Bioluminescência</li><li><i style="background:#8fd4ff"></i>Faíscas</li></ul>
+      <figure class="tela"><a href="img/tela-luz.webp" style="max-width:1120px"><img src="img/tela-luz.webp" alt="Estalagem com o botão Luz ligado: o que não é iluminado fica escuro." width="1120" height="700" loading="lazy"></a><figcaption>O botão <b>Luz</b>, na barra de cima, mostra o que fica no escuro. <b>Escuridão</b> e <b>Luz do dia</b> ficam no painel do mapa.</figcaption></figure></article><article class="topico" id="texto"><h3>Textos no mapa</h3><p>Nomes de salas, avisos, títulos. Há quatro letras: livro antigo, técnica, gótica e à mão. Tamanho, giro, cor e contorno se ajustam.</p><figure class="tela"><a href="img/tela-texto.webp" style="max-width:1120px"><img src="img/tela-texto.webp" alt="Título Estalagem do Javali escrito sobre o mapa em letra gótica." width="1120" height="700" loading="lazy"></a><figcaption>O texto faz parte da imagem: os jogadores veem</figcaption></figure></article><article class="topico" id="telhado"><h3>Telhados</h3><p>Selecione uma sala e escolha um <b>Telhado</b>. Salas vizinhas com o mesmo material dividem um só. No Foundry ele cobre a casa e some para quem entra. No editor, passe o mouse por cima para ver embaixo.</p>
+      <figure class="troca" style="max-width:860px"><img src="img/telhado-fechado.webp" alt="Estalagem coberta por um telhado de barro" width="960" height="720" loading="lazy"><div class="botoes" role="group" aria-label="Telhado"><button type="button" aria-pressed="true" data-img="img/telhado-fechado.webp" data-alt="Estalagem coberta por um telhado de barro" data-texto="O que se vê da rua">De fora</button><button type="button" aria-pressed="false" data-img="img/telhado-aberto.webp" data-alt="Estalagem com o telhado quase transparente" data-texto="O telhado some para quem está debaixo dele">Alguém entrou</button></div><figcaption><span>O que se vê da rua</span></figcaption></figure>
+      <ul class="amostras" style="--lado:150px"><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 0.000% 0.000%/400% auto"></i>Telhas de barro</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 33.333% 0.000%/400% auto"></i>Ardósia</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 66.667% 0.000%/400% auto"></i>Telhas de madeira</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 100.000% 0.000%/400% auto"></i>Palha</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 0.000% 100.000%/400% auto"></i>Lona de tenda</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 33.333% 100.000%/400% auto"></i>Chapa de metal</li><li><i style="aspect-ratio:7/6;background:url(img/folha-telhados.webp) 66.667% 100.000%/400% auto"></i>Laje de concreto</li></ul></article><article class="topico" id="andares"><h3>Andares e escadas</h3><p>Porão, sótão, convés inferior: cada andar é um desenho próprio. Crie andares no painel do mapa ou simplesmente ponha uma <b>Escada</b> que leva a um andar que ainda não existe: ele nasce com o mesmo contorno.</p>
+      <figure class="troca" style="max-width:678px"><img src="img/andar-terreo.webp" alt="Térreo da estalagem com a escada no salão" width="616" height="484" loading="lazy"><div class="botoes" role="group" aria-label="Andar"><button type="button" aria-pressed="true" data-img="img/andar-terreo.webp" data-alt="Térreo da estalagem com a escada no salão" data-texto="">Térreo</button><button type="button" aria-pressed="false" data-img="img/andar-cima.webp" data-alt="Primeiro andar com dois quartos e a mesma escada" data-texto="">1º andar</button></div></figure>
+      <p>No Foundry, a ficha que pisa na escada pode mudar de andar. Na versão 14 é uma cena com vários níveis; na 13, uma cena para cada andar, ligadas por teletransporte. <kbd>Page Up</kbd> e <kbd>Page Down</kbd> trocam de andar no editor.</p><ul class="amostras" style="--lado:110px"><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 0.000% 0.000%/600% auto"></i>Escada de madeira</li><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 20.000% 0.000%/600% auto"></i>Escada de pedra</li><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 40.000% 0.000%/600% auto"></i>Escada de metal</li><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 60.000% 0.000%/600% auto"></i>Escada em caracol</li><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 80.000% 0.000%/600% auto"></i>Alçapão com escada</li><li><i style="aspect-ratio:3/4;background:url(img/folha-escadas.webp) 100.000% 0.000%/600% auto"></i>Elevador</li></ul></article><article class="topico" id="estilo"><h3>Colorido, preto e branco ou grimdark</h3><p>Qualquer mapa pode trocar de desenho, no painel do mapa, em <b>Desenho</b>. Móveis, portas e retratos acompanham.</p>
+      <figure class="troca" style="max-width:860px"><img src="img/desenho-cor.webp" alt="Estalagem no desenho Colorido" width="960" height="720" loading="lazy"><div class="botoes" role="group" aria-label="Desenho"><button type="button" aria-pressed="true" data-img="img/desenho-cor.webp" data-alt="Estalagem no desenho Colorido" data-texto="">Colorido</button><button type="button" aria-pressed="false" data-img="img/desenho-nanquim.webp" data-alt="Estalagem no desenho P&amp;B" data-texto="">P&B</button><button type="button" aria-pressed="false" data-img="img/desenho-peste.webp" data-alt="Estalagem no desenho Grimdark" data-texto="">Grimdark</button></div></figure></article><article class="topico" id="grid"><h3>Tamanho e grid</h3><p>Colunas, linhas, tipo de grid, quanto vale cada quadrado e em que unidade. O Foundry recebe tudo certo. A linha do grid só vai desenhada na imagem se você pedir.</p>
+      <figure class="troca" style="max-width:396px"><img src="img/grid-square.webp" alt="Canto do mapa com grid: Quadrado" width="360" height="280" loading="lazy"><div class="botoes" role="group" aria-label="Grid"><button type="button" aria-pressed="true" data-img="img/grid-square.webp" data-alt="Canto do mapa com grid: Quadrado" data-texto="">Quadrado</button><button type="button" aria-pressed="false" data-img="img/grid-hexR.webp" data-alt="Canto do mapa com grid: Hexágono em linhas" data-texto="">Hexágono em linhas</button><button type="button" aria-pressed="false" data-img="img/grid-hexC.webp" data-alt="Canto do mapa com grid: Hexágono em colunas" data-texto="">Hexágono em colunas</button><button type="button" aria-pressed="false" data-img="img/grid-none.webp" data-alt="Canto do mapa com grid: Sem grid" data-texto="">Sem grid</button></div></figure></article></section><section class="capitulo" aria-labelledby="c-dar-vida"><h2 id="c-dar-vida">Dar vida</h2><article class="topico" id="personagem"><h3>Personagens</h3><p>São 354 retratos em 58 tipos de gente e de criatura, ou uma imagem sua. Diga o nome, o lado (inimigo, neutro ou aliado), o tamanho e se começa escondido. No Foundry, cada um vira uma ficha no mapa e um ator numa pasta.</p>
+      <figure class="tela"><a href="img/tela-pessoa.webp" style="max-width:1120px"><img src="img/tela-pessoa.webp" alt="Personagem Três-Dedos selecionado, com retrato, nome, lado e tamanho." width="1120" height="700" loading="lazy"></a><figcaption>Os dados sorteiam outro retrato e outro nome</figcaption></figure>
+      <p>Os atores não trazem números de jogo, porque isso depende do seu sistema. Em <b>Ficha do sistema</b>, escreva o nome que a criatura tem no seu mundo ou nos seus compêndios, como Goblin: a Forja copia a ficha de lá e mantém o retrato.</p>
+      <details><summary>Todos os tipos</summary><ul class="amostras" style="--lado:96px"><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 0.000%/1000% auto"></i>Guerreiro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 0.000%/1000% auto"></i>Cavaleiro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 0.000%/1000% auto"></i>Arqueiro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 0.000%/1000% auto"></i>Bandido</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 0.000%/1000% auto"></i>Ladrão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 0.000%/1000% auto"></i>Mago</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 0.000%/1000% auto"></i>Sacerdote</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 0.000%/1000% auto"></i>Aldeão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 88.889% 0.000%/1000% auto"></i>Nobre</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 100.000% 0.000%/1000% auto"></i>Elfo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 20.000%/1000% auto"></i>Anão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 20.000%/1000% auto"></i>Fada</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 20.000%/1000% auto"></i>Cultista</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 20.000%/1000% auto"></i>Necromante</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 20.000%/1000% auto"></i>Orc</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 20.000%/1000% auto"></i>Goblin</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 20.000%/1000% auto"></i>Ogro</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 20.000%/1000% auto"></i>Troll</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 88.889% 20.000%/1000% auto"></i>Povo dragão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 100.000% 20.000%/1000% auto"></i>Povo lagarto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 40.000%/1000% auto"></i>Povo do mar</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 40.000%/1000% auto"></i>Esqueleto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 40.000%/1000% auto"></i>Lich</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 40.000%/1000% auto"></i>Zumbi</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 40.000%/1000% auto"></i>Fantasma</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 40.000%/1000% auto"></i>Vampira</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 40.000%/1000% auto"></i>Demônio</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 40.000%/1000% auto"></i>Lobo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 88.889% 40.000%/1000% auto"></i>Fera</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 100.000% 40.000%/1000% auto"></i>Bicho pequeno</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 60.000%/1000% auto"></i>Cavalo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 60.000%/1000% auto"></i>Aranha gigante</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 60.000%/1000% auto"></i>Inseto gigante</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 60.000%/1000% auto"></i>Lodo vivo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 60.000%/1000% auto"></i>Monstro marinho</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 60.000%/1000% auto"></i>Grifo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 60.000%/1000% auto"></i>Dragão</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 60.000%/1000% auto"></i>Tripulante</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 88.889% 60.000%/1000% auto"></i>Piloto</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 100.000% 60.000%/1000% auto"></i>Soldado espacial</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 80.000%/1000% auto"></i>Cientista</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 80.000%/1000% auto"></i>Androide</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 80.000%/1000% auto"></i>Robô</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 80.000%/1000% auto"></i>Alienígena</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 80.000%/1000% auto"></i>Parasita</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 80.000%/1000% auto"></i>Detetive</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 80.000%/1000% auto"></i>Policial</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 80.000%/1000% auto"></i>Capanga</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 88.889% 80.000%/1000% auto"></i>Dama</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 100.000% 80.000%/1000% auto"></i>Criado da casa</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 0.000% 100.000%/1000% auto"></i>Médico</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 11.111% 100.000%/1000% auto"></i>Pessoa comum</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 22.222% 100.000%/1000% auto"></i>Encapuzado</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 33.333% 100.000%/1000% auto"></i>Hacker</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 44.444% 100.000%/1000% auto"></i>Ciborgue</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 55.556% 100.000%/1000% auto"></i>Corporativo</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 66.667% 100.000%/1000% auto"></i>Membro de gangue</li><li><i style="aspect-ratio:1/1;background:url(img/folha-pessoas.webp) 77.778% 100.000%/1000% auto"></i>Mutante</li></ul></details></article><article class="topico" id="area"><h3>Armadilhas e outras áreas</h3><p>Desenhe uma área no chão e diga o que acontece quando uma ficha entra nela. Os jogadores não a veem.</p>
+      <div class="tabela"><table><thead><tr><th scope="col">Área</th><th scope="col">O que faz</th></tr></thead><tbody><tr><th scope="row"><i class="cor" style="background:#e5533d"></i>Armadilha</th><td>Avisa quando alguém pisa e pode pausar o jogo</td></tr><tr><th scope="row"><i class="cor" style="background:#f5c518"></i>Mensagem</th><td>Mostra um texto sobre a ficha que entra</td></tr><tr><th scope="row"><i class="cor" style="background:#8d6bff"></i>Teletransporte</th><td>Leva a ficha para outra área, mesmo em outro andar</td></tr><tr><th scope="row"><i class="cor" style="background:#c78a3b"></i>Terreno difícil</th><td>Andar aqui gasta mais movimento</td></tr><tr><th scope="row"><i class="cor" style="background:#4b6a9b"></i>Escuridão</th><td>Fica escuro aqui, mesmo de dia</td></tr></tbody></table></div>
+      <figure class="tela"><a href="img/tela-area.webp" style="max-width:1120px"><img src="img/tela-area.webp" alt="Armadilha Alçapão podre selecionada no depósito, com o aviso e as opções." width="1120" height="700" loading="lazy"></a><figcaption>Escolha quem lê o aviso, se o jogo pausa e se vale só na primeira vez</figcaption></figure>
+      <p>No teletransporte, desenhe a entrada e depois a chegada, que pode ficar em outro andar.</p></article><article class="topico" id="som"><h3>Sons</h3><p>Cada som tem um lugar e um alcance: a ficha escuta quando chega perto, e as paredes abafam. Clique para ouvir:</p>
+      <div class="sons"><h4>Natureza</h4><div class="botoes"><button type="button" data-som="sons/chuva.ogg" aria-pressed="false">Chuva</button><button type="button" data-som="sons/tempestade.ogg" aria-pressed="false">Tempestade</button><button type="button" data-som="sons/vento.ogg" aria-pressed="false">Vento</button><button type="button" data-som="sons/riacho.ogg" aria-pressed="false">Água corrente</button><button type="button" data-som="sons/mar.ogg" aria-pressed="false">Ondas do mar</button><button type="button" data-som="sons/floresta.ogg" aria-pressed="false">Floresta de dia</button><button type="button" data-som="sons/noite.ogg" aria-pressed="false">Grilos à noite</button><button type="button" data-som="sons/pantano.ogg" aria-pressed="false">Brejo</button></div></div><div class="sons"><h4>Lugares</h4><div class="botoes"><button type="button" data-som="sons/fogo.ogg" aria-pressed="false">Fogo</button><button type="button" data-som="sons/goteira.ogg" aria-pressed="false">Goteira na pedra</button><button type="button" data-som="sons/multidao.ogg" aria-pressed="false">Gente conversando</button><button type="button" data-som="sons/relogio.ogg" aria-pressed="false">Relógio</button><button type="button" data-som="sons/gramofone.ogg" aria-pressed="false">Gramofone</button><button type="button" data-som="sons/sino.ogg" aria-pressed="false">Sino</button><button type="button" data-som="sons/ferreiro.ogg" aria-pressed="false">Martelo na bigorna</button><button type="button" data-som="sons/caldeirao.ogg" aria-pressed="false">Caldeirão fervendo</button><button type="button" data-som="sons/telefone.ogg" aria-pressed="false">Telefone tocando</button><button type="button" data-som="sons/rua.ogg" aria-pressed="false">Rua movimentada</button><button type="button" data-som="sons/boate.ogg" aria-pressed="false">Música de boate</button></div></div><div class="sons"><h4>Portas e passos</h4><div class="botoes"><button type="button" data-som="sons/porta.ogg" aria-pressed="false">Porta rangendo</button><button type="button" data-som="sons/portabate.ogg" aria-pressed="false">Porta batendo ao vento</button><button type="button" data-som="sons/batidas.ogg" aria-pressed="false">Batidas na porta</button><button type="button" data-som="sons/portao.ogg" aria-pressed="false">Portão de ferro</button><button type="button" data-som="sons/comporta.ogg" aria-pressed="false">Porta automática</button><button type="button" data-som="sons/passos.ogg" aria-pressed="false">Passos no assoalho</button></div></div><div class="sons"><h4>Suspense</h4><div class="botoes"><button type="button" data-som="sons/coro.ogg" aria-pressed="false">Coro distante</button><button type="button" data-som="sons/sombrio.ogg" aria-pressed="false">Clima sombrio</button><button type="button" data-som="sons/sussurros.ogg" aria-pressed="false">Sussurros</button><button type="button" data-som="sons/fantasmas.ogg" aria-pressed="false">Vozes fantasmas</button><button type="button" data-som="sons/lobos.ogg" aria-pressed="false">Uivos ao longe</button><button type="button" data-som="sons/correntes.ogg" aria-pressed="false">Correntes</button><button type="button" data-som="sons/coracao.ogg" aria-pressed="false">Coração</button></div></div><div class="sons"><h4>Máquinas</h4><div class="botoes"><button type="button" data-som="sons/nave.ogg" aria-pressed="false">Casco da nave</button><button type="button" data-som="sons/maquinas.ogg" aria-pressed="false">Casa de máquinas</button><button type="button" data-som="sons/terminal.ogg" aria-pressed="false">Computadores</button><button type="button" data-som="sons/engrenagens.ogg" aria-pressed="false">Engrenagens</button><button type="button" data-som="sons/alarme.ogg" aria-pressed="false">Alarme</button><button type="button" data-som="sons/neon.ogg" aria-pressed="false">Letreiro de néon</button></div></div><p id="som-diz" role="status"></p>
+      <figure class="tela"><a href="img/tela-som.webp" style="max-width:1120px"><img src="img/tela-som.webp" alt="Som de fogo selecionado, com o círculo de alcance em volta da lareira." width="1120" height="700" loading="lazy"></a><figcaption>O círculo mostra até onde se ouve. Você também pode usar um áudio seu.</figcaption></figure></article><article class="topico" id="clima"><h3>Clima</h3><p>No painel do mapa, <b>Clima</b> põe na cena do Foundry chuva, tempestade, neve, nevasca, neblina ou folhas ao vento. As salas ficam abrigadas: só cai ao ar livre. Um botão acrescenta o som que combina. O efeito aparece no Foundry, não no editor.</p><figure class="tela"><a href="img/tela-clima.webp" style="max-width:1120px"><img src="img/tela-clima.webp" alt="Painel do mapa com o clima Chuva escolhido e as salas abrigadas." width="1120" height="700" loading="lazy"></a><figcaption>Com a chuva escolhida, aparecem o abrigo das salas e o botão do som</figcaption></figure></article><article class="topico" id="versoes"><h3>Versões do mapa</h3><p>O mesmo lugar à noite, depois da batalha ou debaixo d'água. As paredes são as mesmas, e você troca no meio da sessão sem mexer nas fichas.</p>
+      <figure class="troca" style="max-width:860px"><img src="img/versao-normal.webp" alt="Estalagem normal" width="960" height="720" loading="lazy"><div class="botoes" role="group" aria-label="Versão"><button type="button" aria-pressed="true" data-img="img/versao-normal.webp" data-alt="Estalagem normal" data-texto="O mapa como você desenhou">Normal</button><button type="button" aria-pressed="false" data-img="img/versao-dia.webp" data-alt="Estalagem na versão Dia" data-texto="Luz do sol, lâmpadas e tochas apagadas">Dia</button><button type="button" aria-pressed="false" data-img="img/versao-noite.webp" data-alt="Estalagem na versão Noite" data-texto="Luar azulado, só as luzes acesas iluminam">Noite</button><button type="button" aria-pressed="false" data-img="img/versao-destruido.webp" data-alt="Estalagem na versão Destruído" data-texto="Rachaduras, escombros e fuligem">Destruído</button><button type="button" aria-pressed="false" data-img="img/versao-inundado.webp" data-alt="Estalagem na versão Inundado" data-texto="Água por todo o piso">Inundado</button><button type="button" aria-pressed="false" data-img="img/versao-abandonado.webp" data-alt="Estalagem na versão Abandonado" data-texto="Poeira, teias, folhas e mato crescendo">Abandonado</button></div><figcaption><span>O mapa como você desenhou</span></figcaption></figure>
+      <p>Crie quantas quiser, com nome, intensidade e escuridão próprios. No Foundry, clique na cena com o botão direito e escolha <b>Trocar versão do mapa</b>, ou use o botão entre os controles de ficha.</p></article></section><section class="capitulo" aria-labelledby="c-preparar-a-sessao"><h2 id="c-preparar-a-sessao">Preparar a sessão</h2><article class="topico" id="roteiro"><h3>Roteiro e notas</h3><p>Com a ferramenta <b>Roteiro</b>, clique num local e escreva o que ler aos jogadores e o que só você sabe. Os números não saem na imagem do mapa.</p>
+      <figure class="tela"><a href="img/tela-roteiro.webp" style="max-width:1120px"><img src="img/tela-roteiro.webp" alt="Nota número 1, O salão, com o texto para ler e o segredo do mestre." width="1120" height="700" loading="lazy"></a><figcaption>No Foundry, cada nota vira uma página do diário, que só o mestre vê, com um marcador no mapa</figcaption></figure>
+      <p><b>Ler o roteiro completo</b> junta tudo num texto só, que também pode ser salvo para imprimir.</p></article><article class="topico" id="visao"><h3>Testar a visão</h3><p>Arraste o boneco e veja o que um jogador enxergaria dali, com as mesmas paredes, portas e luzes que vão para o Foundry. É o que você pode experimentar <a href="#mesa">no topo desta página</a>.</p><figure class="tela"><a href="img/tela-visao.webp" style="max-width:1120px"><img src="img/tela-visao.webp" alt="Boneco dentro do salão: o salão aparece e o resto do mapa fica preto." width="1120" height="700" loading="lazy"></a><figcaption>O preto é o que o jogador não vê</figcaption></figure></article></section><section class="capitulo" aria-labelledby="c-usar-o-que-voce-ja-tem"><h2 id="c-usar-o-que-voce-ja-tem">Usar o que você já tem</h2><article class="topico" id="imagem"><h3>Um mapa pronto em imagem</h3><p>Em <b>Novo mapa</b>, <b>Usar imagem pronta</b> abre qualquer imagem. A Forja procura os quadrados do desenho e mostra as linhas em amarelo. Se não caírem no lugar, arraste a imagem ou acerte o tamanho. Dá para refazer depois em <b>Ajustar o grid</b>.</p>
+      <figure class="tela menor"><a href="img/tela-grid.webp" style="max-width:980px"><img src="img/tela-grid.webp" alt="Planta da estalagem com linhas amarelas sobre os quadrados do desenho." width="980" height="805" loading="lazy"></a><figcaption>Aqui ela achou 32 colunas e 21 linhas e deixou a margem de fora</figcaption></figure>
+      <p><b>Sugerir paredes</b> lê a imagem e propõe paredes e portas. Clique em cima de uma parede para dizer de que cor elas são, confira as linhas e complete o que faltar.</p>
+      <figure class="tela menor"><a href="img/tela-sugerir.webp" style="max-width:980px"><img src="img/tela-sugerir.webp" alt="Linhas vermelhas sobre as paredes da planta e marcas azuis nas portas e janelas." width="980" height="790" loading="lazy"></a><figcaption>Funciona bem em plantas de contorno claro. Em florestas, cavernas pintadas e mapas muito detalhados, desenhar à mão costuma ser mais rápido.</figcaption></figure></article><article class="topico" id="biblioteca"><h3>Pacotes do Dungeondraft, zips e pastas</h3><p>Arraste para cima do mapa, ou abra <b>Sua biblioteca</b> na barra de cima. Cada importação vira uma coleção, com busca em português mesmo que os nomes estejam em inglês.</p>
+      <div class="tabela"><table><thead><tr><th scope="col">O que você tem</th><th scope="col">O que vira</th></tr></thead><tbody><tr><th scope="row">Pacote <code>.dungeondraft_pack</code></th><td>Objetos, pisos, paredes, portas, janelas e caminhos, cada um na sua ferramenta</td></tr><tr><th scope="row">Pasta ou zip de imagens</th><td>Objetos, com as pastas de dentro como categorias. Texturas em pastas como <code>Floors</code> viram pisos</td></tr><tr><th scope="row">Mapas prontos, como os do Czepeku</th><td>Aparecem em Novo mapa. Um nome como <code>Estalagem [26x20].jpg</code> já traz o grid certo</td></tr><tr><th scope="row">Arquivos <code>.dd2vtt</code>, <code>.uvtt</code> e <code>.df2vtt</code></th><td>Mapas com paredes, portas e luzes</td></tr></tbody></table></div>
+      <div class="par"><figure class="tela menor"><a href="img/tela-importar.webp" style="max-width:460px"><img src="img/tela-importar.webp" alt="Janela Importar assets com as amostras do que há no arquivo." width="460" height="417" loading="lazy"></a><figcaption>Você confere antes de importar</figcaption></figure><figure class="tela menor"><a href="img/tela-biblioteca.webp" style="max-width:460px"><img src="img/tela-biblioteca.webp" alt="Janela Sua biblioteca com uma coleção importada." width="460" height="542" loading="lazy"></a><figcaption>As coleções ficam só no seu computador</figcaption></figure></div>
+      <p>O mapa salvo ou exportado leva as imagens que usa, para abrir em qualquer lugar. Antes de passar o arquivo adiante, confira se a licença dessa arte permite: a tela Exportar avisa de quais coleções ela vem.</p></article></section><section class="capitulo" aria-labelledby="c-no-foundry"><h2 id="c-no-foundry">No Foundry</h2><article class="topico" id="enviar"><h3>Enviar a cena</h3><p>Com o editor aberto dentro do Foundry, <b>Exportar</b> e depois <b>Enviar para o Foundry</b> cria a cena pronta. Se você fez o mapa no navegador, salve o <b>Pacote do Foundry</b> e use <b>Importar mapa</b>, na aba Cenas.</p>
+      <div class="tabela"><table><thead><tr><th scope="col">Na Forja</th><th scope="col">No Foundry</th></tr></thead><tbody><tr><th scope="row">Salas, paredes e objetos que bloqueiam</th><td>Paredes, com visão, luz, som e passagem certos</td></tr><tr><th scope="row">Portas e janelas</th><td>Portas que abrem, trancam e fazem som. A secreta só o mestre vê</td></tr><tr><th scope="row">Luzes e escuridão</th><td>Luzes com cor e animação, e o nível de escuridão da cena</td></tr><tr><th scope="row">Andares e escadas</th><td>Níveis da cena (v14) ou cenas ligadas (v13)</td></tr><tr><th scope="row">Personagens</th><td>Fichas no mapa e atores numa pasta com o nome dele</td></tr><tr><th scope="row">Áreas</th><td>Regiões com efeito</td></tr><tr><th scope="row">Sons</th><td>Sons ambientes, com alcance</td></tr><tr><th scope="row">Telhados e peças móveis</th><td>Tiles separados da imagem</td></tr><tr><th scope="row">Notas</th><td>Um diário só do mestre, com marcadores</td></tr><tr><th scope="row">Clima</th><td>O efeito de clima da cena</td></tr><tr><th scope="row">Versões</th><td>Imagens e luzes trocadas com um clique</td></tr></tbody></table></div></article><article class="topico" id="atualizar"><h3>Mudar um mapa que já está em jogo</h3><p>Clique na cena com o botão direito e escolha <b>Editar na Forja de Mapas</b>. Ao enviar de novo, deixe <b>Atualizar a cena que já existe</b> ligado: as fichas e as paredes que você fez à mão no Foundry continuam no lugar, e só o que veio da Forja é refeito. Uma página do diário só é trocada se o texto dela mudou na Forja.</p></article></section><section class="capitulo" aria-labelledby="c-exportar-e-imprimir"><h2 id="c-exportar-e-imprimir">Exportar e imprimir</h2><article class="topico" id="exportar"><h3>Os formatos</h3><div class="tabela"><table><thead><tr><th scope="col">Formato</th><th scope="col">Quando usar</th></tr></thead><tbody><tr><th scope="row">Enviar para o Foundry</th><td>Editor aberto dentro do Foundry</td></tr><tr><th scope="row">Pacote do Foundry</th><td>Mapa feito no navegador, para o Foundry com o módulo</td></tr><tr><th scope="row">Cena e imagem em zip</th><td>Foundry sem o módulo. O <code>LEIA-ME.txt</code> de dentro explica os passos</td></tr><tr><th scope="row">Universal VTT</th><td>Roll20, Fantasy Grounds e outros. Não leva paredes invisíveis, véus nem telhados</td></tr><tr><th scope="row">Só a imagem</th><td>O andar e a versão que estão na tela, em WebP ou PNG</td></tr><tr><th scope="row">Imprimir em tamanho real</th><td>PDF para jogar com miniaturas</td></tr></tbody></table></div>
+      <figure class="tela menor"><a href="img/tela-exportar.webp" style="max-width:980px"><img src="img/tela-exportar.webp" alt="Janela Exportar com resolução, formato, resumo do mapa e as opções de saída." width="980" height="614" loading="lazy"></a><figcaption>O resumo conta tudo o que vai junto e avisa se algo parece errado, como uma imagem grande demais</figcaption></figure></article><article class="topico" id="imprimir"><h3>Imprimir em tamanho real</h3><p>Um PDF em folhas A4, A3 ou Carta, com quadrados de 2,5 cm para miniaturas. A primeira página é o guia de montagem, com uma linha de 5 cm para conferir a impressora. Dá para pular folhas vazias e imprimir a nanquim, que gasta menos tinta.</p>
+      <figure class="tela menor"><a href="img/tela-imprimir.webp" style="max-width:980px"><img src="img/tela-imprimir.webp" alt="Janela de impressão com o mapa dividido em nove folhas numeradas." width="980" height="545" loading="lazy"></a><figcaption>Na impressora, escolha tamanho real (100%), sem ajustar à página</figcaption></figure></article></section><section class="capitulo" aria-labelledby="c-guardar"><h2 id="c-guardar">Guardar</h2><article class="topico" id="arquivo"><h3>Salvar um mapa em arquivo</h3><p><kbd>Ctrl</kbd> <kbd>S</kbd> salva um <code>.forja.json</code> com o mapa editável inteiro. Abra com <b>Abrir arquivo</b> ou arraste para o editor, neste ou em outro computador.</p></article><article class="topico" id="copia"><h3>Cópia de segurança</h3><p>Mapas, salas prontas e biblioteca ficam só no navegador, e limpar os dados dele apaga tudo. Em <b>Sua biblioteca</b>, <b>Salvar tudo num arquivo</b> junta tudo num zip. <b>Trazer de uma cópia</b> põe de volta, sem apagar nada: um mapa que mudou desde então entra ao lado do atual, com a data no nome.</p>
+      <figure class="tela menor"><a href="img/tela-copia.webp" style="max-width:460px"><img src="img/tela-copia.webp" alt="Janela Cópia de segurança com a conta do que será salvo." width="460" height="244" loading="lazy"></a><figcaption>É também o jeito de levar tudo do navegador para a Forja de dentro do Foundry</figcaption></figure></article></section><section class="capitulo" aria-labelledby="c-ajuda"><h2 id="c-ajuda">Ajuda</h2><article class="topico" id="atalhos"><h3>Atalhos</h3><div class="par"><div class="tabela"><table><thead><tr><th scope="col">Tecla</th><th scope="col">Ferramenta</th></tr></thead><tbody><tr><th scope="row"><kbd>V</kbd></th><td>Selecionar</td></tr><tr><th scope="row"><kbd>R</kbd></th><td>Sala</td></tr><tr><th scope="row"><kbd>W</kbd></th><td>Parede</td></tr><tr><th scope="row"><kbd>P</kbd></th><td>Porta</td></tr><tr><th scope="row"><kbd>S</kbd></th><td>Escada</td></tr><tr><th scope="row"><kbd>T</kbd></th><td>Terreno</td></tr><tr><th scope="row"><kbd>C</kbd></th><td>Caminho</td></tr><tr><th scope="row"><kbd>O</kbd></th><td>Objeto</td></tr><tr><th scope="row"><kbd>L</kbd></th><td>Luz</td></tr><tr><th scope="row"><kbd>X</kbd></th><td>Texto</td></tr><tr><th scope="row"><kbd>G</kbd></th><td>Personagem</td></tr><tr><th scope="row"><kbd>A</kbd></th><td>Área</td></tr><tr><th scope="row"><kbd>M</kbd></th><td>Som</td></tr><tr><th scope="row"><kbd>N</kbd></th><td>Roteiro</td></tr><tr><th scope="row"><kbd>Y</kbd></th><td>Testar visão</td></tr></tbody></table></div>
+      <div class="tabela"><table><thead><tr><th scope="col">Tecla</th><th scope="col">Faz</th></tr></thead><tbody><tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Z</kbd></th><td>Desfazer</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Y</kbd></th><td>Refazer</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> <kbd>D</kbd></th><td>Duplicar</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>Ctrl</kbd> <kbd>V</kbd></th><td>Copiar e colar, até entre mapas</td></tr><tr><th scope="row"><kbd>Delete</kbd></th><td>Excluir</td></tr><tr><th scope="row"><kbd>Q</kbd> <kbd>E</kbd></th><td>Girar</td></tr><tr><th scope="row">Setas</th><td>Mover um passo</td></tr><tr><th scope="row"><kbd>Alt</kbd></th><td>Ignorar o grid enquanto segura</td></tr><tr><th scope="row">Roda do mouse</th><td>Aproximar</td></tr><tr><th scope="row"><kbd>Espaço</kbd></th><td>Arrastar a vista</td></tr><tr><th scope="row"><kbd>0</kbd></th><td>Enquadrar o mapa</td></tr><tr><th scope="row"><kbd>Page Up</kbd> <kbd>Page Down</kbd></th><td>Trocar de andar</td></tr><tr><th scope="row"><kbd>Ctrl</kbd> <kbd>S</kbd></th><td>Salvar em arquivo</td></tr><tr><th scope="row"><kbd>Esc</kbd></th><td>Cancelar</td></tr></tbody></table></div></div></article><article class="topico" id="duvidas"><h3>Se algo der errado</h3><dl class="duvidas">
+      <dt>O Foundry não mostra a versão nova</dt><dd>As versões 1.x e 2.0.0 usavam uma numeração antiga, e o Foundry só avisa quando o número sobe. Remova o módulo e instale de novo pelo mesmo endereço. As cenas do mundo continuam lá.</dd>
+      <dt>Meus mapas sumiram</dt><dd>Eles ficam no navegador em que foram feitos. Confira se é o mesmo navegador e o mesmo lugar: esta página, o arquivo baixado e o Foundry guardam cada um os seus.</dd>
+      <dt>A importação deu erro</dt><dd>A mensagem traz o botão <b>Copiar relatório</b>, com a versão da Forja, a do Foundry e o que estava sendo feito, sem o endereço do seu servidor.</dd>
+      <dt>A cena ficou lenta</dt><dd>Em Exportar, escolha uma resolução menor. O resumo avisa quando a imagem ou o número de paredes passa do que computadores simples aguentam.</dd>
+      <dt>Alguém vê o que eu desenho?</dt><dd>Não. Mapas e assets ficam no seu computador, e a Forja não envia nada para a internet.</dd></dl></article><article class="topico" id="creditos"><h3>Créditos</h3><p>Os retratos são recortes de arte com licença livre: <a href="https://github.com/wesnoth/wesnoth">Battle for Wesnoth</a>, <a href="https://github.com/naev/naev-artwork-production">Naev</a>, <a href="https://opengameart.org/users/justin-nichol">Justin Nichol</a>, <a href="https://opengameart.org/content/cyberpunk-portraits">Drummyfish</a> e pinturas em domínio público do Wikimedia Commons. Autor, licença e origem de cada um estão no <a href="CREDITOS-RETRATOS.md">arquivo de créditos</a>.</p><p>Quatro sons são gravações em domínio público (CC0), do Freesound: <a href="https://freesound.org/s/193810/">sussurros</a>, de geoneo0; <a href="https://freesound.org/s/316797/">vozes fantasmas</a>, de dimbark1; <a href="https://freesound.org/s/448917/">correntes</a>, de Kp69606; e <a href="https://freesound.org/s/211683/">computadores</a>, de Diboz. Os outros são calculados pelo programa.</p><p>A Forja de Mapas é um projeto independente, sem ligação com a Foundry Gaming, o Dungeondraft ou os outros programas citados.</p></article></section>
+  </main>
+</div>
+<script type="application/json" id="dados">{"inn":{"image":"img/heroi.webp","open":"img/heroi-aberto.webp","w":32,"h":21,"start":[5.5,18.6],"reach":40,"walls":[{"ax":9,"ay":8,"bx":10.5,"by":8,"level":20,"move":20},{"ax":11.5,"ay":8,"bx":13,"by":8,"level":20,"move":20},{"ax":13,"ay":8,"bx":14.5,"by":8,"level":20,"move":20},{"ax":15.5,"ay":8,"bx":17,"by":8,"level":20,"move":20},{"ax":17,"ay":8,"bx":18,"by":8,"level":20,"move":20},{"ax":19,"ay":8,"bx":20,"by":8,"level":20,"move":20},{"ax":20,"ay":8,"bx":20,"by":10,"level":20,"move":20},{"ax":20,"ay":11,"bx":20,"by":13,"level":20,"move":20},{"ax":20,"ay":13,"bx":20,"by":16,"level":20,"move":20},{"ax":20,"ay":16,"bx":18.5,"by":16,"level":20,"move":20},{"ax":17.5,"ay":16,"bx":15.5,"by":16,"level":20,"move":20},{"ax":13.5,"ay":16,"bx":11.5,"by":16,"level":20,"move":20},{"ax":10.5,"ay":16,"bx":9,"by":16,"level":20,"move":20},{"ax":9,"ay":16,"bx":9,"by":11.5,"level":20,"move":20},{"ax":9,"ay":10.5,"bx":9,"by":8,"level":20,"move":20},{"ax":20,"ay":8,"bx":21,"by":8,"level":20,"move":20},{"ax":21,"ay":8,"bx":26,"by":8,"level":20,"move":20},{"ax":26,"ay":8,"bx":26,"by":10,"level":20,"move":20},{"ax":26,"ay":11,"bx":26,"by":13,"level":20,"move":20},{"ax":26,"ay":13,"bx":23.5,"by":13,"level":20,"move":20},{"ax":22.5,"ay":13,"bx":20,"by":13,"level":20,"move":20},{"ax":26,"ay":13,"bx":26,"by":16,"level":20,"move":20},{"ax":26,"ay":16,"bx":20,"by":16,"level":20,"move":20},{"ax":10.5,"ay":4,"bx":9,"by":4,"level":20,"move":20},{"ax":9,"ay":4,"bx":9,"by":8,"level":20,"move":20},{"ax":11.5,"ay":4,"bx":13,"by":4,"level":20,"move":20},{"ax":13,"ay":4,"bx":13,"by":8,"level":20,"move":20},{"ax":13,"ay":4,"bx":14.5,"by":4,"level":20,"move":20},{"ax":15.5,"ay":4,"bx":17,"by":4,"level":20,"move":20},{"ax":17,"ay":4,"bx":17,"by":8,"level":20,"move":20},{"ax":17,"ay":4,"bx":18.5,"by":4,"level":20,"move":20},{"ax":19.5,"ay":4,"bx":21,"by":4,"level":20,"move":20},{"ax":21,"ay":4,"bx":21,"by":8,"level":20,"move":20},{"ax":13.5,"ay":16,"bx":15.5,"by":16,"level":20,"move":20,"door":0},{"ax":20,"ay":10,"bx":20,"by":11,"level":20,"move":20,"door":1},{"ax":22.5,"ay":13,"bx":23.5,"by":13,"level":20,"move":20,"door":2},{"ax":10.5,"ay":8,"bx":11.5,"by":8,"level":20,"move":20,"door":3},{"ax":14.5,"ay":8,"bx":15.5,"by":8,"level":20,"move":20,"door":4},{"ax":18,"ay":8,"bx":19,"by":8,"level":20,"move":20,"door":5},{"ax":9,"ay":10.5,"bx":9,"by":11.5,"level":0,"move":20},{"ax":10.5,"ay":16,"bx":11.5,"by":16,"level":0,"move":20},{"ax":17.5,"ay":16,"bx":18.5,"by":16,"level":0,"move":20},{"ax":10.5,"ay":4,"bx":11.5,"by":4,"level":0,"move":20},{"ax":14.5,"ay":4,"bx":15.5,"by":4,"level":0,"move":20},{"ax":18.5,"ay":4,"bx":19.5,"by":4,"level":0,"move":20},{"ax":26,"ay":10,"bx":26,"by":11,"level":0,"move":20},{"ax":25.771,"ay":11.192,"bx":25.771,"by":12.396,"level":20,"move":20},{"ax":25.771,"ay":12.396,"bx":25.169,"by":12.396,"level":20,"move":20},{"ax":25.169,"ay":12.396,"bx":25.169,"by":11.192,"level":20,"move":20},{"ax":25.169,"ay":11.192,"bx":25.771,"by":11.192,"level":20,"move":20},{"ax":12.771,"ay":4.749,"bx":12.771,"by":5.953,"level":20,"move":20},{"ax":12.771,"ay":5.953,"bx":12.169,"by":5.953,"level":20,"move":20},{"ax":12.169,"ay":5.953,"bx":12.169,"by":4.749,"level":20,"move":20},{"ax":12.169,"ay":4.749,"bx":12.771,"by":4.749,"level":20,"move":20},{"ax":16.771,"ay":5.177,"bx":16.771,"by":6.381,"level":20,"move":20},{"ax":16.771,"ay":6.381,"bx":16.169,"by":6.381,"level":20,"move":20},{"ax":16.169,"ay":6.381,"bx":16.169,"by":5.177,"level":20,"move":20},{"ax":16.169,"ay":5.177,"bx":16.771,"by":5.177,"level":20,"move":20},{"ax":20.771,"ay":4.629,"bx":20.771,"by":5.833,"level":20,"move":20},{"ax":20.771,"ay":5.833,"bx":20.169,"by":5.833,"level":20,"move":20},{"ax":20.169,"ay":5.833,"bx":20.169,"by":4.629,"level":20,"move":20},{"ax":20.169,"ay":4.629,"bx":20.771,"by":4.629,"level":20,"move":20},{"ax":4.984,"ay":6.4,"bx":4.872,"by":6.672,"level":10,"move":20},{"ax":4.872,"ay":6.672,"bx":4.6,"by":6.784,"level":10,"move":20},{"ax":4.6,"ay":6.784,"bx":4.329,"by":6.672,"level":10,"move":20},{"ax":4.329,"ay":6.672,"bx":4.216,"by":6.4,"level":10,"move":20},{"ax":4.216,"ay":6.4,"bx":4.329,"by":6.129,"level":10,"move":20},{"ax":4.329,"ay":6.129,"bx":4.6,"by":6.016,"level":10,"move":20},{"ax":4.6,"ay":6.016,"bx":4.872,"by":6.129,"level":10,"move":20},{"ax":4.872,"ay":6.129,"bx":4.984,"by":6.4,"level":10,"move":20},{"ax":27.731,"ay":14.961,"bx":27.438,"by":14.948,"level":10,"move":20},{"ax":27.438,"ay":14.948,"bx":27.239,"by":14.731,"level":10,"move":20},{"ax":27.239,"ay":14.731,"bx":27.252,"by":14.438,"level":10,"move":20},{"ax":27.252,"ay":14.438,"bx":27.469,"by":14.239,"level":10,"move":20},{"ax":27.469,"ay":14.239,"bx":27.762,"by":14.252,"level":10,"move":20},{"ax":27.762,"ay":14.252,"bx":27.961,"by":14.469,"level":10,"move":20},{"ax":27.961,"ay":14.469,"bx":27.948,"by":14.762,"level":10,"move":20},{"ax":27.948,"ay":14.762,"bx":27.731,"by":14.961,"level":10,"move":20},{"ax":5.693,"ay":10.707,"bx":5.532,"by":10.883,"level":10,"move":20},{"ax":5.532,"ay":10.883,"bx":5.293,"by":10.893,"level":10,"move":20},{"ax":5.293,"ay":10.893,"bx":5.117,"by":10.732,"level":10,"move":20},{"ax":5.117,"ay":10.732,"bx":5.107,"by":10.493,"level":10,"move":20},{"ax":5.107,"ay":10.493,"bx":5.268,"by":10.317,"level":10,"move":20},{"ax":5.268,"ay":10.317,"bx":5.507,"by":10.307,"level":10,"move":20},{"ax":5.507,"ay":10.307,"bx":5.683,"by":10.468,"level":10,"move":20},{"ax":5.683,"ay":10.468,"bx":5.693,"by":10.707,"level":10,"move":20},{"ax":4.294,"ay":2.047,"bx":4.034,"by":2.183,"level":10,"move":20},{"ax":4.034,"ay":2.183,"bx":3.753,"by":2.094,"level":10,"move":20},{"ax":3.753,"ay":2.094,"bx":3.618,"by":1.834,"level":10,"move":20},{"ax":3.618,"ay":1.834,"bx":3.706,"by":1.553,"level":10,"move":20},{"ax":3.706,"ay":1.553,"bx":3.967,"by":1.418,"level":10,"move":20},{"ax":3.967,"ay":1.418,"bx":4.247,"by":1.506,"level":10,"move":20},{"ax":4.247,"ay":1.506,"bx":4.383,"by":1.767,"level":10,"move":20},{"ax":4.383,"ay":1.767,"bx":4.294,"by":2.047,"level":10,"move":20},{"ax":24.054,"ay":2.307,"bx":23.821,"by":2.256,"level":10,"move":20},{"ax":23.821,"ay":2.256,"bx":23.693,"by":2.054,"level":10,"move":20},{"ax":23.693,"ay":2.054,"bx":23.744,"by":1.821,"level":10,"move":20},{"ax":23.744,"ay":1.821,"bx":23.946,"by":1.693,"level":10,"move":20},{"ax":23.946,"ay":1.693,"bx":24.179,"by":1.744,"level":10,"move":20},{"ax":24.179,"ay":1.744,"bx":24.307,"by":1.946,"level":10,"move":20},{"ax":24.307,"ay":1.946,"bx":24.256,"by":2.179,"level":10,"move":20},{"ax":24.256,"ay":2.179,"bx":24.054,"by":2.307,"level":10,"move":20},{"ax":30.153,"ay":2.294,"bx":30.018,"by":2.034,"level":10,"move":20},{"ax":30.018,"ay":2.034,"bx":30.106,"by":1.753,"level":10,"move":20},{"ax":30.106,"ay":1.753,"bx":30.367,"by":1.618,"level":10,"move":20},{"ax":30.367,"ay":1.618,"bx":30.647,"by":1.706,"level":10,"move":20},{"ax":30.647,"ay":1.706,"bx":30.783,"by":1.967,"level":10,"move":20},{"ax":30.783,"ay":1.967,"bx":30.694,"by":2.247,"level":10,"move":20},{"ax":30.694,"ay":2.247,"bx":30.434,"by":2.383,"level":10,"move":20},{"ax":30.434,"ay":2.383,"bx":30.153,"by":2.294,"level":10,"move":20},{"ax":30.912,"ay":14.4,"bx":30.821,"by":14.621,"level":10,"move":20},{"ax":30.821,"ay":14.621,"bx":30.6,"by":14.712,"level":10,"move":20},{"ax":30.6,"ay":14.712,"bx":30.379,"by":14.621,"level":10,"move":20},{"ax":30.379,"ay":14.621,"bx":30.288,"by":14.4,"level":10,"move":20},{"ax":30.288,"ay":14.4,"bx":30.379,"by":14.179,"level":10,"move":20},{"ax":30.379,"ay":14.179,"bx":30.6,"by":14.088,"level":10,"move":20},{"ax":30.6,"ay":14.088,"bx":30.821,"by":14.179,"level":10,"move":20},{"ax":30.821,"ay":14.179,"bx":30.912,"by":14.4,"level":10,"move":20}],"doors":[{"x":14.5,"y":16,"width":2,"secret":false},{"x":20,"y":10.5,"width":1,"secret":false},{"x":23,"y":13,"width":1,"secret":true},{"x":11,"y":8,"width":1,"secret":false},{"x":15,"y":8,"width":1,"secret":false},{"x":18.5,"y":8,"width":1,"secret":false}],"way":[[14.5,18.4],0,[14.5,14.6]]},"rock":{"image":"img/campo.webp","w":16,"h":7,"start":[3,3.6],"reach":20,"walls":[{"ax":7.1,"ay":2.5,"bx":8.9,"by":2.5,"rock":true},{"ax":8.9,"ay":2.5,"bx":9.6,"by":3.5,"rock":true},{"ax":9.6,"ay":3.5,"bx":8.9,"by":4.6,"rock":true},{"ax":8.9,"ay":4.6,"bx":7.1,"by":4.6,"rock":true},{"ax":7.1,"ay":4.6,"bx":6.4,"by":3.5,"rock":true},{"ax":6.4,"ay":3.5,"bx":7.1,"by":2.5,"rock":true}],"doors":[],"kinds":{"solida":{"level":20,"move":20,"color":"#ffffbb","dash":false},"invisivel":{"level":0,"move":20,"color":"#77e7e8","dash":true},"obstaculo":{"level":10,"move":20,"color":"#81b90c","dash":true},"veu":{"level":20,"move":0,"color":"#ca81ff","dash":true}}}}</script>
+<script>(() => {
+"use strict";
+const $src_core_kinds_js = (() => {
+/** Foundry restriction levels: 0 lets everything through, 10 hides only what is behind a second wall, 20 blocks. */
+const NONE = 0;
+const LIMITED = 10;
+const NORMAL = 20;
+
+/** The overlay colours are the ones Foundry uses for the same walls. */
+const WALL_KINDS = {
+  solida: { name: "Parede", hint: "Bloqueia passagem, visão, luz e som", move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL, drawn: true, color: "#ffffbb" },
+  invisivel: { name: "Invisível", hint: "Ninguém passa, mas todos enxergam através", move: NORMAL, sight: NONE, light: NONE, sound: NONE, drawn: false, color: "#77e7e8" },
+  obstaculo: { name: "Obstáculo", hint: "O objeto aparece, o que está atrás dele não", move: NORMAL, sight: LIMITED, light: LIMITED, sound: LIMITED, drawn: false, color: "#81b90c" },
+  veu: { name: "Véu", hint: "Dá para atravessar, mas esconde o outro lado", move: NONE, sight: NORMAL, light: NORMAL, sound: NONE, drawn: false, color: "#ca81ff" },
+};
+
+const DOOR_COLOR = "#6666ee";
+const SECRET_COLOR = "#e04be8";
+const WINDOW_COLOR = "#77e7e8";
+
+/** door: 0 none, 1 door, 2 secret (Foundry values). wall: whether a wall piece fills the opening. */
+const PORTAL_KINDS = {
+  porta: { name: "Porta", hint: "Abre e fecha no Foundry", door: 1, move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL, wall: true, look: "wood", sound_: "woodBasic", themes: ["fantasia", "moderno"] },
+  reforcada: { name: "Porta de ferro", hint: "Porta pesada, com som de metal", door: 1, move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL, wall: true, look: "iron", sound_: "metal", themes: ["fantasia", "moderno", "espacial", "cyberpunk"] },
+  comporta: { name: "Comporta", hint: "Porta deslizante de nave", door: 1, move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL, wall: true, look: "slide", sound_: "futuristicFast", themes: ["espacial", "cyberpunk"] },
+  secreta: { name: "Secreta", hint: "Parece parede; só o mestre vê a porta", door: 2, move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL, wall: true, look: "hidden", sound_: "stoneBasic", themes: ["fantasia", "moderno", "espacial", "cyberpunk"] },
+  grade: { name: "Grade", hint: "Porta que deixa ver do outro lado", door: 1, move: NORMAL, sight: NONE, light: NONE, sound: NONE, wall: true, look: "bars", sound_: "jail", themes: ["fantasia", "moderno", "espacial", "cyberpunk"] },
+  energia: { name: "Campo de força", hint: "Barreira de energia transparente", door: 1, move: NORMAL, sight: NONE, light: NONE, sound: NORMAL, wall: true, look: "force", sound_: "futuristicForcefield", themes: ["espacial", "cyberpunk"] },
+  janela: { name: "Janela", hint: "Deixa ver e iluminar, mas não passar", door: 0, move: NORMAL, sight: NONE, light: NONE, sound: NORMAL, wall: true, look: "glass", themes: ["fantasia", "moderno", "espacial", "cyberpunk"] },
+  passagem: { name: "Passagem", hint: "Abertura livre na parede", door: 0, move: NONE, sight: NONE, light: NONE, sound: NONE, wall: false, look: "open", themes: ["fantasia", "moderno", "espacial", "cyberpunk"] },
+};
+
+const THEMES = {
+  fantasia: { name: "Fantasia", base: "grama", floor: "laje", wall: "pedra", portal: "porta", distance: 1.5, units: "m" },
+  espacial: { name: "Espacial", base: "espaco", floor: "placa", wall: "casco", portal: "comporta", distance: 1.5, units: "m" },
+  cyberpunk: { name: "Cyberpunk", base: "asfalto_molhado", floor: "neon", wall: "neon", portal: "comporta", distance: 1.5, units: "m" },
+  classica: { name: "Clássica P&B", like: "fantasia", ink: "nanquim", base: "rocha", floor: "laje", wall: "pedra", portal: "porta", distance: 1.5, units: "m" },
+  sombria: { name: "Grimdark", like: "fantasia", ink: "peste", base: "rocha", floor: "laje", wall: "obsidiana", portal: "reforcada", distance: 1.5, units: "m" },
+  moderno: { name: "Moderno", base: "asfalto", floor: "taco", wall: "concreto", portal: "porta", distance: 1.5, units: "m" },
+};
+
+/** How a map is drawn. Any map can take any of them; a theme only sets where it starts. */
+const INKS = {
+  cor: { name: "Colorido" },
+  nanquim: { name: "P&B" },
+  peste: { name: "Grimdark" },
+};
+/** Themes that differ only in how they are drawn use the things of the theme they are like. */
+const likeOf = (theme) => THEMES[theme]?.like ?? theme;
+const suits = (d, theme) => d.themes.includes(likeOf(theme));
+
+const GRID_KINDS = {
+  square: { name: "Quadrado", foundry: 1 },
+  hexR: { name: "Hexágono em linhas", foundry: 2 },
+  hexC: { name: "Hexágono em colunas", foundry: 4 },
+  none: { name: "Sem grid", foundry: 0 },
+};
+
+return { NONE, LIMITED, NORMAL, WALL_KINDS, DOOR_COLOR, SECRET_COLOR, WINDOW_COLOR, PORTAL_KINDS, THEMES, INKS, likeOf, suits, GRID_KINDS };
+})();
+const $src_core_util_js = (() => {
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const round4 = (v) => Math.round(v * 1e4) / 1e4;
+const TAU = Math.PI * 2;
+
+/** Small seeded generator, so that the same map always draws and generates the same way. */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  next.range = (lo, hi) => lo + (hi - lo) * next();
+  next.int = (lo, hi) => Math.floor(lo + (hi - lo + 1) * next());
+  next.pick = (list) => list[Math.floor(next() * list.length)];
+  next.chance = (p) => next() < p;
+  return next;
+}
+
+function hashString(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+const ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+/** 16 alphanumeric characters: the id format Foundry documents require. */
+function uid() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => ID_CHARS[b % ID_CHARS.length]).join("");
+}
+
+function slugify(text) {
+  const slug = String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return slug || "mapa";
+}
+const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+return { clamp, lerp, round4, TAU, makeRng, hashString, uid, slugify, escapeHtml };
+})();
+const $src_core_geometry_js = (() => {
+const { TAU, makeRng, round4 } = $src_core_util_js;
+
+const EPS = 1e-6;
+/** Two points closer than this (in cells) are the same corner. */
+const JOIN = 1e-3;
+
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const samePoint = (a, b, tol = JOIN) => Math.abs(a[0] - b[0]) < tol && Math.abs(a[1] - b[1]) < tol;
+
+function bbox(points) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of points) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+}
+const boxesTouch = (a, b, pad = JOIN) =>
+  a.x0 <= b.x1 + pad && b.x0 <= a.x1 + pad && a.y0 <= b.y1 + pad && b.y0 <= a.y1 + pad;
+
+function area(points) {
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    sum += a[0] * b[1] - b[0] * a[1];
+  }
+  return sum / 2;
+}
+
+/** Closest point on segment ab, as {point, t, d}. */
+function projectToSegment(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  const t = len2 < EPS * EPS ? 0 : Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+  const point = [a[0] + dx * t, a[1] + dy * t];
+  return { point, t, d: dist(p, point) };
+}
+
+function pointInPolygon(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function distToPolyline(p, points, closed = false) {
+  let best = Infinity;
+  const n = closed ? points.length : points.length - 1;
+  for (let i = 0; i < n; i++) best = Math.min(best, projectToSegment(p, points[i], points[(i + 1) % points.length]).d);
+  return best;
+}
+/** Inside and not merely lying on the outline. */
+const strictlyInside = (p, poly, tol = JOIN) => pointInPolygon(p, poly) && distToPolyline(p, poly, true) > tol;
+
+function edgesOf(points, closed = true) {
+  const out = [];
+  const n = closed ? points.length : points.length - 1;
+  for (let i = 0; i < n; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    if (dist(a, b) > JOIN) out.push([a, b]);
+  }
+  return out;
+}
+
+/** Positions (0..1) along ab where the edge cd crosses it, or touches it with a corner. */
+function crossings(a, b, c, d) {
+  const out = [];
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1];
+  const den = rx * sy - ry * sx;
+  if (Math.abs(den) > EPS) {
+    const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den;
+    const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
+    if (t > 0 && t < 1 && u > -EPS && u < 1 + EPS) out.push(t);
+  }
+  for (const p of [c, d]) {
+    const hit = projectToSegment(p, a, b);
+    if (hit.d < JOIN && hit.t > 0 && hit.t < 1) out.push(hit.t);
+  }
+  return out;
+}
+
+function splitAt(a, b, params) {
+  const len = dist(a, b);
+  const ts = [0, ...params.sort((p, q) => p - q), 1];
+  const at = (t) => (t === 0 ? a : t === 1 ? b : [round4(a[0] + (b[0] - a[0]) * t), round4(a[1] + (b[1] - a[1]) * t)]);
+  const out = [];
+  let from = 0;
+  for (let i = 1; i < ts.length; i++) {
+    if ((ts[i] - from) * len < JOIN) continue;
+    // A leftover shorter than the tolerance belongs to the last piece.
+    const end = i < ts.length - 1 && (1 - ts[i]) * len < JOIN ? 1 : ts[i];
+    out.push([at(from), at(end)]);
+    from = end;
+    if (end === 1) break;
+  }
+  return out;
+}
+
+/** Douglas-Peucker on an open line. */
+function simplify(points, tolerance) {
+  if (points.length < 3) return points.slice();
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack = [[0, points.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    let worst = tolerance, index = -1;
+    for (let k = i + 1; k < j; k++) {
+      const d = projectToSegment(points[k], points[i], points[j]).d;
+      if (d > worst) { worst = d; index = k; }
+    }
+    if (index > 0) { keep[index] = 1; stack.push([i, index], [index, j]); }
+  }
+  return points.filter((_, i) => keep[i]);
+}
+function simplifyClosed(points, tolerance) {
+  if (points.length < 5) return points.slice();
+  let far = 1;
+  for (let i = 1; i < points.length; i++) if (dist(points[i], points[0]) > dist(points[far], points[0])) far = i;
+  const first = simplify(points.slice(0, far + 1), tolerance);
+  const second = simplify([...points.slice(far), points[0]], tolerance);
+  const loop = [...first, ...second.slice(1, -1)];
+  // The starting corner is arbitrary, so drop it when it sits on a straight line.
+  if (loop.length > 3 && projectToSegment(loop[0], loop.at(-1), loop[1]).d <= tolerance / 4) loop.shift();
+  return loop.length >= 3 ? loop : points.slice();
+}
+
+/** Join loose segments end to end. Lines stop at junctions of three or more. */
+function chainSegments(segments) {
+  const key = (p) => `${Math.round(p[0] / JOIN / 2)},${Math.round(p[1] / JOIN / 2)}`;
+  const nodes = new Map();
+  segments.forEach(([a, b], i) => {
+    for (const p of [a, b]) {
+      const k = key(p);
+      if (!nodes.has(k)) nodes.set(k, []);
+      nodes.get(k).push(i);
+    }
+  });
+  const used = new Uint8Array(segments.length);
+  const walk = (start, from) => {
+    const line = [from];
+    let i = start, at = from;
+    while (i !== -1 && !used[i]) {
+      used[i] = 1;
+      const [a, b] = segments[i];
+      at = key(a) === key(at) ? b : a;
+      line.push(at);
+      const links = nodes.get(key(at));
+      i = links.length === 2 ? (links.find((n) => !used[n]) ?? -1) : -1;
+    }
+    return line;
+  };
+  const chains = [];
+  segments.forEach(([a, b], i) => {
+    if (used[i]) return;
+    const startA = nodes.get(key(a)).length !== 2, startB = nodes.get(key(b)).length !== 2;
+    if (startA) chains.push({ points: walk(i, a), closed: false });
+    else if (startB) chains.push({ points: walk(i, b), closed: false });
+  });
+  segments.forEach(([a], i) => {
+    if (used[i]) return;
+    const points = walk(i, a);
+    const closed = points.length > 3 && key(points[0]) === key(points.at(-1));
+    if (closed) points.pop();
+    chains.push({ points, closed });
+  });
+  return chains;
+}
+
+const rectPoints = (x0, y0, x1, y1) => {
+  const [l, r] = x0 < x1 ? [x0, x1] : [x1, x0], [t, b] = y0 < y1 ? [y0, y1] : [y1, y0];
+  return [[l, t], [r, t], [r, b], [l, b]];
+};
+function ellipsePoints(cx, cy, rx, ry, count) {
+  const n = count ?? Math.min(48, Math.max(16, Math.round(Math.max(rx, ry) * 8)));
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * TAU;
+    return [round4(cx + Math.cos(a) * rx), round4(cy + Math.sin(a) * ry)];
+  });
+}
+const regularPoints = (cx, cy, r, sides, turn = 0) =>
+  Array.from({ length: sides }, (_, i) => {
+    const a = turn + (i / sides) * TAU;
+    return [round4(cx + Math.cos(a) * r), round4(cy + Math.sin(a) * r)];
+  });
+
+/** Turn a clean outline into a rocky one. */
+function roughen(points, amount, seed) {
+  const rng = makeRng(seed);
+  const out = [];
+  for (const [a, b] of edgesOf(points)) {
+    const n = Math.max(1, Math.round(dist(a, b) / 0.45));
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const angle = rng() * TAU, push = rng() * amount;
+      out.push([
+        round4(a[0] + (b[0] - a[0]) * t + Math.cos(angle) * push),
+        round4(a[1] + (b[1] - a[1]) * t + Math.sin(angle) * push),
+      ]);
+    }
+  }
+  return out;
+}
+
+/** Smooth curve through every given point (centripetal enough for brush input). */
+function smoothCurve(points, closed = false, step = 0.25) {
+  if (points.length < 3) return points.slice();
+  const at = (i) => closed ? points[(i + points.length) % points.length] : points[Math.min(points.length - 1, Math.max(0, i))];
+  const out = [];
+  const n = closed ? points.length : points.length - 1;
+  for (let i = 0; i < n; i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    const steps = Math.max(1, Math.ceil(dist(p1, p2) / step));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((k) => round4(0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t +
+        (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t3))));
+    }
+  }
+  if (!closed) out.push(points.at(-1));
+  return out;
+}
+
+const rotatePoint = ([x, y], angle, [cx, cy] = [0, 0]) => {
+  const c = Math.cos(angle), s = Math.sin(angle), dx = x - cx, dy = y - cy;
+  return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+};
+
+return { EPS, JOIN, dist, mid, samePoint, bbox, boxesTouch, area, projectToSegment, pointInPolygon, distToPolyline, strictlyInside, edgesOf, crossings, splitAt, simplify, simplifyClosed, chainSegments, rectPoints, ellipsePoints, regularPoints, roughen, smoothCurve, rotatePoint };
+})();
+const $src_core_floors_js = (() => {
+const { uid } = $src_core_util_js;
+
+/**
+ * A project may have several floors. The one being edited sits in the map itself, so every tool and drawing
+ * routine works on it without knowing about the others; the rest wait in map.stash, by floor id.
+ * map.floors runs from the lowest to the highest. Stairs belong to the project: one item, seen from every floor it reaches.
+ */
+const BASE_FLOOR = "forjaNivelBase00";
+const FLOOR_LISTS = ["terrain", "rooms", "paths", "walls", "portals", "objects", "lights", "texts", "notes", "sounds", "zones", "people"];
+const FLOOR_KEYS = [...FLOOR_LISTS, "base", "backdrop", "place", "border"];
+const pick = (map) => Object.fromEntries(FLOOR_KEYS.map((k) => [k, map[k]]));
+
+const floorIndex = (map, id = map.floor) => map.floors.findIndex((f) => f.id === id);
+const floorName = (map, id = map.floor) => map.floors[floorIndex(map, id)]?.name ?? "";
+/** Distance to the ground floor: -1 is the first basement. */
+const floorLevel = (map, id = map.floor) => floorIndex(map, id) - Math.max(0, floorIndex(map, map.ground));
+
+/** The same project, seen from another floor. */
+function switchFloor(map, id) {
+  if (id === map.floor || !map.stash[id]) return map;
+  const { [id]: next, ...rest } = map.stash;
+  return { ...map, ...next, floor: id, stash: { ...rest, [map.floor]: pick(map) } };
+}
+/** One map per floor, from the lowest to the highest. */
+const eachFloor = (map) => map.floors.map((f) => ({ floor: f, map: switchFloor(map, f.id) }));
+
+/** Change one floor, whichever is open. */
+function onFloor(map, id, change) {
+  if (id === map.floor) return change(map);
+  if (!map.stash[id]) return map;
+  return switchFloor(change(switchFloor(map, id)), map.floor);
+}
+
+const NAMES = (level) => (level === 0 ? "Térreo" : level > 0 ? `${level}º andar` : level === -1 ? "Subsolo" : `Subsolo ${-level}`);
+/** dir: 1 above everything, -1 below everything. copy: start with the outline of the closest floor. The new floor opens. */
+function addFloor(map, dir, { copy = false, base, name } = {}) {
+  const id = uid(), near = dir > 0 ? map.floors.at(-1) : map.floors[0], from = switchFloor(map, near.id);
+  const level = floorLevel(map, near.id) + dir;
+  const rooms = copy ? from.rooms.map((r) => ({ ...r, id: uid() })) : [];
+  const blank = { ...Object.fromEntries(FLOOR_LISTS.map((k) => [k, []])), base: base ?? from.base, backdrop: null, place: null, border: from.border, rooms };
+  const floor = { id, name: name ?? NAMES(level) };
+  return switchFloor({ ...map, floors: dir > 0 ? [...map.floors, floor] : [floor, ...map.floors], stash: { ...map.stash, [id]: blank } }, id);
+}
+function removeFloor(map, id = map.floor) {
+  if (map.floors.length < 2) return map;
+  const i = floorIndex(map, id), next = map.floors[i ? i - 1 : 1], open = id === map.floor ? switchFloor(map, next.id) : map;
+  const { [id]: _, ...stash } = open.stash;
+  const stairs = open.stairs.map((s) => ({ ...s, floors: s.floors.filter((f) => f !== id) })).filter((s) => s.floors.length > 1);
+  return { ...open, stash, stairs, floors: open.floors.filter((f) => f.id !== id), ground: open.ground === id ? next.id : open.ground };
+}
+const renameFloor = (map, id, name) => ({ ...map, floors: map.floors.map((f) => (f.id === id ? { ...f, name } : f)) });
+
+/** Notes of the whole project, in reading order: ground floor, then up, then down. */
+function allNotes(map) {
+  const rank = (f) => { const l = floorLevel(map, f.id); return l >= 0 ? l : 1000 - l; };
+  const list = eachFloor(map).sort((a, b) => rank(a.floor) - rank(b.floor)).flatMap(({ floor, map: m }) => m.notes.map((note) => ({ note, floor })));
+  // Numbered places keep the order of their numbers, whatever the floor.
+  const number = (n) => (/^\d+$/.test(n.label) ? +n.label : Infinity);
+  return list.map((x, i) => [x, i]).sort(([a, i], [b, k]) => number(a.note) - number(b.note) || i - k).map(([x]) => x);
+}
+
+/** Items of a list that show on the open floor. */
+const here = (map, list) => (list === "stairs" ? map.stairs.filter((s) => s.floors.includes(map.floor)) : map[list]);
+/** Which way a staircase leads from the open floor. */
+function stairWays(map, stair) {
+  const at = floorIndex(map), all = stair.floors.map((f) => floorIndex(map, f)).filter((i) => i >= 0);
+  return { up: all.some((i) => i > at), down: all.some((i) => i < at) };
+}
+
+return { BASE_FLOOR, FLOOR_LISTS, floorIndex, floorName, floorLevel, switchFloor, eachFloor, onFloor, addFloor, removeFloor, renameFloor, allNotes, here, stairWays };
+})();
+const $src_core_faces_js = (() => {
+/** Pictures of characters in retratos/, by group. Written by scripts/retratos.mjs. */
+const FACES = {
+  aldeao: 10,
+  alien: 4,
+  anao: 11,
+  androide: 3,
+  aranha: 2,
+  arqueiro: 7,
+  bandido: 9,
+  bicho: 9,
+  capanga: 7,
+  capuz: 3,
+  cavaleiro: 11,
+  cavalo: 4,
+  ciborgue: 7,
+  cientista: 7,
+  corporativo: 4,
+  criado: 4,
+  cultista: 5,
+  dama: 7,
+  demonio: 4,
+  detetive: 5,
+  draconato: 6,
+  dragao: 3,
+  elfo: 12,
+  epoca: 7,
+  esqueleto: 8,
+  fada: 2,
+  fantasma: 5,
+  fera: 7,
+  goblin: 5,
+  gosma: 3,
+  grifo: 2,
+  guerreiro: 12,
+  hacker: 7,
+  inseto: 7,
+  ladrao: 7,
+  lich: 6,
+  lobo: 3,
+  mago: 11,
+  marinho: 4,
+  medico: 1,
+  mutante: 3,
+  necromante: 5,
+  nobre: 9,
+  ogro: 3,
+  orc: 11,
+  piloto: 6,
+  policial: 6,
+  punk: 15,
+  reptil: 6,
+  robo: 4,
+  sacerdote: 8,
+  soldado: 9,
+  tripulante: 9,
+  tritao: 7,
+  troll: 5,
+  vampiro: 1,
+  zumbi: 6,
+};
+/** Every picture of a group, or the picture itself when a full name is given. */
+const facesOf = (name) => (FACES[name] ? Array.from({ length: FACES[name] }, (_, i) => `${name}-${i + 1}`) : [name]);
+const isFace = (id) => { const m = /^(\w+)-(\d+)$/.exec(id ?? ""); return !!m && Number(m[2]) >= 1 && Number(m[2]) <= (FACES[m[1]] ?? 0); };
+
+return { FACES, facesOf, isFace };
+})();
+const $src_core_people_js = (() => {
+const { facesOf, isFace } = $src_core_faces_js;
+const { clamp, makeRng } = $src_core_util_js;
+
+const F = "fantasia", E = "espacial", M = "moderno", C = "cyberpunk";
+/** Who can stand on a map. faces: groups of pictures, or single ones, a member may have. size: in cells. */
+const PEOPLE_KINDS = {
+  guerreiro: { name: "Guerreiro", themes: [F], role: "inimigo", faces: ["guerreiro"] },
+  cavaleiro: { name: "Cavaleiro", themes: [F], role: "neutro", faces: ["cavaleiro"] },
+  arqueiro: { name: "Arqueiro", themes: [F], role: "inimigo", faces: ["arqueiro"] },
+  bandido: { name: "Bandido", themes: [F], role: "inimigo", faces: ["bandido"] },
+  ladrao: { name: "Ladrão", themes: [F], role: "neutro", faces: ["ladrao"] },
+  mago: { name: "Mago", themes: [F], role: "neutro", faces: ["mago"] },
+  sacerdote: { name: "Sacerdote", themes: [F], role: "aliado", faces: ["sacerdote"] },
+  aldeao: { name: "Aldeão", themes: [F], role: "neutro", faces: ["aldeao"] },
+  nobre: { name: "Nobre", themes: [F], role: "neutro", faces: ["nobre"] },
+  elfo: { name: "Elfo", themes: [F], role: "aliado", faces: ["elfo"] },
+  anao: { name: "Anão", themes: [F], role: "aliado", faces: ["anao"] },
+  fada: { name: "Fada", themes: [F], role: "neutro", faces: ["fada"] },
+  cultista: { name: "Cultista", themes: [F, M], role: "inimigo", faces: ["cultista"] },
+  necromante: { name: "Necromante", themes: [F], role: "inimigo", faces: ["necromante"] },
+  orc: { name: "Orc", themes: [F], role: "inimigo", faces: ["orc"] },
+  goblin: { name: "Goblin", themes: [F], role: "inimigo", faces: ["goblin"] },
+  ogro: { name: "Ogro", themes: [F], role: "inimigo", faces: ["ogro"], size: 2 },
+  troll: { name: "Troll", themes: [F], role: "inimigo", faces: ["troll"], size: 2 },
+  draconato: { name: "Povo dragão", themes: [F], role: "inimigo", faces: ["draconato"] },
+  reptil: { name: "Povo lagarto", themes: [F], role: "inimigo", faces: ["reptil"] },
+  tritao: { name: "Povo do mar", themes: [F], role: "neutro", faces: ["tritao"] },
+  esqueleto: { name: "Esqueleto", themes: [F], role: "inimigo", faces: ["esqueleto"] },
+  lich: { name: "Lich", themes: [F], role: "inimigo", faces: ["lich"] },
+  zumbi: { name: "Zumbi", themes: [F, M, C, E], role: "inimigo", faces: ["zumbi"] },
+  fantasma: { name: "Fantasma", themes: [F, M], role: "inimigo", faces: ["fantasma"] },
+  vampiro: { name: "Vampira", themes: [F, M], role: "inimigo", faces: ["vampiro"] },
+  demonio: { name: "Demônio", themes: [F, M], role: "inimigo", faces: ["demonio"], size: 2 },
+  lobo: { name: "Lobo", themes: [F, M], role: "inimigo", faces: ["lobo"] },
+  fera: { name: "Fera", themes: [F, M], role: "inimigo", faces: ["fera"], size: 2 },
+  bicho: { name: "Bicho pequeno", themes: [F, M], role: "neutro", faces: ["bicho"] },
+  cavalo: { name: "Cavalo", themes: [F, M], role: "neutro", faces: ["cavalo"], size: 2 },
+  aranha: { name: "Aranha gigante", themes: [F], role: "inimigo", faces: ["aranha"], size: 2 },
+  inseto: { name: "Inseto gigante", themes: [F], role: "inimigo", faces: ["inseto"] },
+  gosma: { name: "Lodo vivo", themes: [F, E], role: "inimigo", faces: ["gosma-1", "gosma-2"] },
+  marinho: { name: "Monstro marinho", themes: [F], role: "inimigo", faces: ["marinho"], size: 2 },
+  grifo: { name: "Grifo", themes: [F], role: "neutro", faces: ["grifo"], size: 2 },
+  dragao: { name: "Dragão", themes: [F], role: "inimigo", faces: ["dragao"], size: 3 },
+  // Space
+  tripulante_vivo: { name: "Tripulante", themes: [E], role: "aliado", faces: ["tripulante"] },
+  piloto: { name: "Piloto", themes: [E], role: "aliado", faces: ["piloto"] },
+  soldado: { name: "Soldado espacial", themes: [E, C], role: "inimigo", faces: ["soldado"] },
+  cientista: { name: "Cientista", themes: [E, M, C], role: "neutro", faces: ["cientista"] },
+  androide: { name: "Androide", themes: [E, C], role: "neutro", faces: ["androide"] },
+  robo_guarda: { name: "Robô", themes: [E, C], role: "inimigo", faces: ["robo"] },
+  alien_cinza: { name: "Alienígena", themes: [E, M], role: "inimigo", faces: ["alien"] },
+  alien_inseto: { name: "Parasita", themes: [E], role: "inimigo", faces: ["inseto-1", "inseto-2", "inseto-5", "inseto-6", "marinho-1"] },
+  // Today
+  detetive: { name: "Detetive", themes: [M], role: "aliado", faces: ["detetive"] },
+  policial: { name: "Policial", themes: [M, C], role: "neutro", faces: ["policial"] },
+  capanga: { name: "Capanga", themes: [M, C], role: "inimigo", faces: ["capanga"] },
+  dama: { name: "Dama", themes: [M], role: "neutro", faces: ["dama"] },
+  mordomo: { name: "Criado da casa", themes: [M], role: "neutro", faces: ["criado"] },
+  medico: { name: "Médico", themes: [M, E, C], role: "aliado", faces: ["medico", "cientista-1", "cientista-2", "cientista-3", "cientista-4"] },
+  civil: { name: "Pessoa comum", themes: [M, C], role: "neutro", faces: ["epoca", "detetive-2", "detetive-5", "tripulante-1", "tripulante-6", "tripulante-9", "capanga-2", "capanga-3"] },
+  encapuzado: { name: "Encapuzado", themes: [M, C, E], role: "inimigo", faces: ["capuz", "punk-15"] },
+  // Neon city
+  hacker: { name: "Hacker", themes: [C], role: "aliado", faces: ["hacker"] },
+  ciborgue: { name: "Ciborgue", themes: [C, E], role: "inimigo", faces: ["ciborgue"] },
+  corporativo: { name: "Corporativo", themes: [C, M], role: "neutro", faces: ["corporativo", "capanga-1", "detetive-2", "detetive-3"] },
+  punk: { name: "Membro de gangue", themes: [C], role: "inimigo", faces: ["punk"] },
+  mutante: { name: "Mutante", themes: [C, E], role: "inimigo", faces: ["mutante"] },
+};
+
+const facesFor = (kind) => PEOPLE_KINDS[kind].faces.flatMap(facesOf);
+/** A member of the kind. The same seed always gives the same face. */
+function makeLook(kind, seed = Math.floor(Math.random() * 1e6)) {
+  const rng = makeRng(seed * 7919 + kind.length * 131); rng();
+  return { kind, seed, face: rng.pick(facesFor(kind)) };
+}
+/** Reads a look from a file. Maps made before the pictures existed get one that suits the kind. */
+function cleanLook(raw) {
+  const kind = PEOPLE_KINDS[raw.kind] ? raw.kind : "civil", look = makeLook(kind, Number.isFinite(raw.seed) ? raw.seed : 1);
+  return { ...look, ...(isFace(raw.face) && { face: raw.face }), ...(typeof raw.asset === "string" && { asset: raw.asset }) };
+}
+/** The next picture of the kind, so that drawing lots never gives the same face twice in a row. */
+const anotherFace = (look) => { const all = facesFor(look.kind).filter((f) => f !== look.face); return { kind: look.kind, seed: look.seed, face: all.length ? all[Math.floor(Math.random() * all.length)] : look.face }; };
+
+const NAMES = {
+  fantasia: [["Bran", "Isolda", "Teodora", "Garrik", "Mirela", "Osric", "Lívia", "Tobias", "Yara", "Aldric", "Nerina", "Cedric", "Rosalva", "Edmund", "Sibila", "Thorin"], ["do Vau", "Pedranegra", "Corvina", "de Althar", "Ferrolho", "Brumalva", "Sete Dedos", "da Torre", "Maré Baixa", "Quebra-Lança"]],
+  classica: [["Aldo", "Berna", "Corvo", "Dora", "Egil", "Fausta", "Godo", "Hilda", "Ivar", "Lume", "Morgana", "Nuno", "Petra", "Rufo", "Selma", "Tarso"], ["Mão de Ferro", "o Calado", "Meia-Vela", "do Poço", "Dez Moedas", "Lanterna", "do Mapa", "Pé Leve", "Corda Curta", "Sem Sorte"]],
+  sombria: [["Agnes", "Brás", "Cisma", "Dorotéia", "Ezequiel", "Fome", "Gregor", "Hester", "Jó", "Lázaro", "Maléfica", "Nadir", "Osso", "Prisca", "Quirino", "Vesper"], ["Dente Podre", "a Última", "Sem Batismo", "da Forca", "Língua de Cinza", "o Enterrado", "Mãe de Moscas", "Peste Branca", "do Sétimo Dia", "Vela Preta"]],
+  espacial: [["Kael", "Ana", "Ivo", "Zaira", "Orin", "Mei", "Tariq", "Sol", "Nadia", "Jun", "Vega", "Ilya", "Rhea", "Dario"], ["Okafor", "Vance", "Moreau", "Tanaka", "Reyes", "Kowalski", "Lindqvist", "Brandt", "Singh", "Castellan"]],
+  cyberpunk: [["Neco", "Vix", "Raio", "Jade", "Zero", "Kira", "Lobo", "Nix", "Dante", "Sable", "Pixel", "Ravi", "Tess", "Bit"], ["Kuroda", "Voss", "Salazar", "Onze", "Navarro", "Cromo", "Batista", "Yun", "Farias", "Sem-Sinal"]],
+  moderno: [["Helena", "Otávio", "Clarice", "Raul", "Beatriz", "Anselmo", "Marta", "Jorge", "Amélia", "Vicente", "Dalva", "Nelson", "Íris", "Heitor"], ["Prado", "Alvarenga", "Moura", "Teles", "Barreto", "Lacerda", "Sampaio", "Viana", "Queiroz", "Bittencourt"]],
+};
+function randomName(theme, rng = Math.random) { const [a, b] = NAMES[theme] ?? NAMES.fantasia, pick = (l) => l[Math.floor(rng() * l.length)]; return `${pick(a)} ${pick(b)}`; }
+const NAMELESS = new Set(["lobo", "aranha", "gosma", "esqueleto", "zumbi", "robo_guarda", "alien_inseto", "fera", "bicho", "cavalo", "inseto", "marinho", "grifo"]);
+function makePerson(kind, x, y, { theme = "fantasia", name, seed, face, ...extra } = {}) {
+  const k = PEOPLE_KINDS[kind], look = { ...makeLook(kind, seed), ...(face && { face }) };
+  return { x, y, name: name ?? (NAMELESS.has(kind) || k.role === "inimigo" ? k.name : randomName(theme, makeRng(look.seed))), role: k.role, look, size: k.size ?? 1, notes: "", ...extra };
+}
+/** People stand in the middle of a cell, or on the corner between cells when their size is even. */
+const settle = (x, y, size) => { const half = clamp(Math.round(size), 1, 9) / 2, at = (v) => Math.round(v - half) + half; return [at(x), at(y)]; };
+
+return { PEOPLE_KINDS, facesFor, makeLook, cleanLook, anotherFace, randomName, makePerson, settle };
+})();
+const $src_core_versions_js = (() => {
+const { clamp, uid } = $src_core_util_js;
+
+/**
+ * Another look for the same map: night, after the battle, under water. The walls stay as they are, so in Foundry
+ * the game master can swap one for the other in the middle of a session without touching the tokens.
+ * darkness, daylight: null keeps what the map says. lights: whether the lights stay on.
+ */
+const VERSION_KINDS = {
+  dia: { name: "Dia", hint: "Luz do sol, lâmpadas e tochas apagadas", darkness: 0, daylight: true, lights: false, strength: 0.6 },
+  noite: { name: "Noite", hint: "Luar azulado, só as luzes acesas iluminam", darkness: 0.65, daylight: false, lights: true, strength: 0.7 },
+  destruido: { name: "Destruído", hint: "Rachaduras, escombros e fuligem", darkness: null, daylight: null, lights: false, strength: 0.7 },
+  inundado: { name: "Inundado", hint: "Água por todo o piso", darkness: null, daylight: null, lights: true, strength: 0.7 },
+  abandonado: { name: "Abandonado", hint: "Poeira, teias, folhas e mato crescendo", darkness: null, daylight: null, lights: false, strength: 0.7 },
+};
+const makeVersion = (kind) => { const { name, darkness, daylight, lights, strength } = VERSION_KINDS[kind]; return { id: uid(), kind, name, darkness, daylight, lights, strength }; };
+function cleanVersion(v) {
+  if (!VERSION_KINDS[v?.kind]) return null;
+  const base = makeVersion(v.kind), num = (x, d) => (Number.isFinite(x) ? clamp(x, 0, 1) : d);
+  return { ...base, id: v.id ?? base.id, name: String(v.name ?? base.name), darkness: v.darkness === null ? null : num(v.darkness, base.darkness), daylight: typeof v.daylight === "boolean" ? v.daylight : v.daylight === null ? null : base.daylight, lights: typeof v.lights === "boolean" ? v.lights : base.lights, strength: num(v.strength, base.strength) };
+}
+/** The map as this version shows it. Only for drawing: never save the result. */
+function applyVersion(map, version) {
+  if (!version) return map;
+  const { kind, strength, darkness, daylight, lights } = version;
+  return { ...map, mood: { kind, strength }, unlit: !lights, darkness: darkness ?? map.darkness, globalLight: daylight ?? map.globalLight, glow: kind === "noite" ? Math.max(map.glow ?? 0.6, 0.85) : map.glow };
+}
+
+return { VERSION_KINDS, makeVersion, cleanVersion, applyVersion };
+})();
+const $src_core_life_js = (() => {
+/** Everything that brings a map to life at the table: stairs, sounds, areas with an effect and people. */
+const F = "fantasia", E = "espacial", M = "moderno", C = "cyberpunk";
+
+/** w, h: size in cells. many: may stop at more than two floors. */
+const STAIR_KINDS = {
+  madeira: { name: "Escada de madeira", w: 1.4, h: 3, themes: [F, M] },
+  pedra: { name: "Escada de pedra", w: 2, h: 3, themes: [F] },
+  metal: { name: "Escada de metal", w: 1.4, h: 3, themes: [E, C, M] },
+  caracol: { name: "Escada em caracol", w: 2, h: 2, themes: [F, M] },
+  mao: { name: "Alçapão com escada", w: 1, h: 1, themes: [F, M, E, C] },
+  elevador: { name: "Elevador", w: 2, h: 2, many: true, themes: [E, C, M] },
+};
+
+/** color: how the area shows in the editor and in Foundry's region layer. */
+const ZONE_KINDS = {
+  armadilha: { name: "Armadilha", hint: "Avisa quando alguém pisa e pode pausar o jogo", color: "#e5533d", defaults: { text: "Armadilha!", audience: "mestre", pause: true, once: true } },
+  mensagem: { name: "Mensagem", hint: "Mostra um texto sobre a ficha que entra", color: "#f5c518", defaults: { text: "", audience: "todos", once: true } },
+  portal: { name: "Teletransporte", hint: "Leva a ficha para outra área, mesmo em outro andar", color: "#8d6bff", defaults: { target: null } },
+  dificil: { name: "Terreno difícil", hint: "Andar aqui gasta mais movimento", color: "#c78a3b", defaults: { cost: 2 } },
+  escuro: { name: "Escuridão", hint: "Fica escuro aqui, mesmo de dia", color: "#4b6a9b", defaults: { dark: 0.9 } },
+};
+const makeZone = (kind, pts) => ({ kind, pts, name: "", ...ZONE_KINDS[kind].defaults });
+
+/** disposition: Foundry's value for the colour around the token. */
+const PEOPLE_ROLES = {
+  inimigo: { name: "Inimigo", disposition: -1, color: "#d8432f" },
+  neutro: { name: "Neutro", disposition: 0, color: "#e0b43a" },
+  aliado: { name: "Aliado", disposition: 1, color: "#45b7a8" },
+};
+
+/** radius in cells. secs: length of the loop. recorded: a real recording, from gravacoes/; the others are calculated by soundscape.js. */
+const SOUND_KINDS = {
+  chuva: { name: "Chuva", group: "Natureza", radius: 20, volume: 0.5, secs: 16, themes: [F, M, C] },
+  tempestade: { name: "Tempestade", group: "Natureza", radius: 30, volume: 0.6, secs: 24, themes: [F, M, C] },
+  vento: { name: "Vento", group: "Natureza", radius: 18, volume: 0.45, secs: 20, themes: [F, M, E] },
+  riacho: { name: "Água corrente", group: "Natureza", radius: 8, volume: 0.5, secs: 14, themes: [F, M] },
+  mar: { name: "Ondas do mar", group: "Natureza", radius: 22, volume: 0.5, secs: 24, themes: [F, M] },
+  floresta: { name: "Floresta de dia", group: "Natureza", radius: 18, volume: 0.45, secs: 20, themes: [F, M] },
+  noite: { name: "Grilos à noite", group: "Natureza", radius: 18, volume: 0.35, secs: 16, themes: [F, M] },
+  pantano: { name: "Brejo", group: "Natureza", radius: 14, volume: 0.45, secs: 18, themes: [F] },
+  fogo: { name: "Fogo", group: "Lugares", radius: 6, volume: 0.55, secs: 14, themes: [F, M] },
+  goteira: { name: "Goteira na pedra", group: "Lugares", radius: 9, volume: 0.5, secs: 18, themes: [F, M, E] },
+  multidao: { name: "Gente conversando", group: "Lugares", radius: 9, volume: 0.45, secs: 18, themes: [F, M, C] },
+  relogio: { name: "Relógio", group: "Lugares", radius: 5, volume: 0.5, secs: 8, themes: [F, M] },
+  gramofone: { name: "Gramofone", group: "Lugares", radius: 9, volume: 0.45, secs: 19.2, themes: [M] },
+  sino: { name: "Sino", group: "Lugares", radius: 30, volume: 0.55, secs: 24, themes: [F] },
+  ferreiro: { name: "Martelo na bigorna", group: "Lugares", radius: 14, volume: 0.45, secs: 12.6, themes: [F] },
+  caldeirao: { name: "Caldeirão fervendo", group: "Lugares", radius: 5, volume: 0.45, secs: 12, themes: [F] },
+  telefone: { name: "Telefone tocando", group: "Lugares", radius: 9, volume: 0.4, secs: 9.6, themes: [M] },
+  porta: { name: "Porta rangendo", group: "Portas e passos", radius: 8, volume: 0.5, secs: 14, themes: [F, M] },
+  portabate: { name: "Porta batendo ao vento", group: "Portas e passos", radius: 12, volume: 0.5, secs: 15, themes: [F, M] },
+  batidas: { name: "Batidas na porta", group: "Portas e passos", radius: 8, volume: 0.5, secs: 13, themes: [F, M, C] },
+  portao: { name: "Portão de ferro", group: "Portas e passos", radius: 12, volume: 0.5, secs: 15, themes: [F, M] },
+  comporta: { name: "Porta automática", group: "Portas e passos", radius: 8, volume: 0.45, secs: 12, themes: [E, C] },
+  passos: { name: "Passos no assoalho", group: "Portas e passos", radius: 9, volume: 0.45, secs: 14, themes: [F, M] },
+  coro: { name: "Coro distante", group: "Suspense", radius: 12, volume: 0.45, secs: 24, themes: [F, M] },
+  sombrio: { name: "Clima sombrio", group: "Suspense", radius: 16, volume: 0.5, secs: 24, themes: [F, M, E, C] },
+  sussurros: { name: "Sussurros", group: "Suspense", radius: 6, volume: 0.45, secs: 13, recorded: true, themes: [F, M, E] },
+  fantasmas: { name: "Vozes fantasmas", group: "Suspense", radius: 8, volume: 0.45, secs: 17.4, recorded: true, themes: [F, M, E] },
+  lobos: { name: "Uivos ao longe", group: "Suspense", radius: 24, volume: 0.4, secs: 22, themes: [F, M] },
+  correntes: { name: "Correntes", group: "Suspense", radius: 8, volume: 0.45, secs: 12.8, recorded: true, themes: [F, M] },
+  coracao: { name: "Coração", group: "Suspense", radius: 7, volume: 0.6, secs: 10, themes: [F, M, E, C] },
+  nave: { name: "Casco da nave", group: "Máquinas", radius: 16, volume: 0.45, secs: 18, themes: [E] },
+  maquinas: { name: "Casa de máquinas", group: "Máquinas", radius: 10, volume: 0.5, secs: 12, themes: [E, M, C] },
+  terminal: { name: "Computadores", group: "Máquinas", radius: 6, volume: 0.3, secs: 44.308, recorded: true, themes: [E, C] },
+  engrenagens: { name: "Engrenagens", group: "Máquinas", radius: 9, volume: 0.45, secs: 8, themes: [F, M] },
+  alarme: { name: "Alarme", group: "Máquinas", radius: 16, volume: 0.45, secs: 8, themes: [E, M, C] },
+  neon: { name: "Letreiro de néon", group: "Máquinas", radius: 5, volume: 0.35, secs: 10, themes: [C, M] },
+  rua: { name: "Rua movimentada", group: "Lugares", radius: 18, volume: 0.4, secs: 22, themes: [M, C] },
+  boate: { name: "Música de boate", group: "Lugares", radius: 14, volume: 0.5, secs: 15, themes: [C, M] },
+};
+
+/** What falls from the sky. foundry: name of the effect there, the same in 13 and 14. sound: what goes with it. */
+const WEATHERS = {
+  chuva: { name: "Chuva", foundry: "rain", sound: "chuva" },
+  tempestade: { name: "Tempestade", foundry: "rainStorm", sound: "tempestade" },
+  neve: { name: "Neve", foundry: "snow", sound: "vento" },
+  nevasca: { name: "Nevasca", foundry: "blizzard", sound: "vento" },
+  neblina: { name: "Neblina", foundry: "fog", sound: "" },
+  folhas: { name: "Folhas ao vento", foundry: "leaves", sound: "vento" },
+};
+const OPEN_AIR = new Set(["grama", "grama_seca", "folhas", "terra", "lama", "areia", "neve", "gelo", "paralelepipedo", "asfalto", "asfalto_molhado", "espaco", "regolito", "marte", "alien"]);
+/** Rooms where rain does not fall: under a roof, or between walls and over the floor of a building. */
+const sheltered = (room) => room.op !== "sub" && !!(room.roof || (room.wall && !OPEN_AIR.has(room.floor)));
+
+return { STAIR_KINDS, ZONE_KINDS, makeZone, PEOPLE_ROLES, SOUND_KINDS, WEATHERS, sheltered };
+})();
+const $src_core_roofs_js = (() => {
+const { bbox, boxesTouch, chainSegments, crossings, dist, distToPolyline, edgesOf, mid, pointInPolygon, simplifyClosed, splitAt } = $src_core_geometry_js;
+
+const F = "fantasia", E = "espacial", M = "moderno", C = "cyberpunk";
+/** Roofs belong to rooms: room.roof = { style, alone }. Neighbours with the same style share one roof, unless alone. */
+const ROOF_STYLES = {
+  telha: { name: "Telhas de barro", themes: [F, M] },
+  ardosia: { name: "Ardósia", themes: [F, M] },
+  tabua: { name: "Telhas de madeira", themes: [F] },
+  palha: { name: "Palha", themes: [F] },
+  lona: { name: "Lona de tenda", themes: [F, M] },
+  metal: { name: "Chapa de metal", themes: [E, M, C] },
+  laje: { name: "Laje de concreto", themes: [M, E, C] },
+};
+/** How far a roof goes past the walls, in squares. */
+const EAVES = 0.34;
+const PAD = EAVES + 0.4;
+
+const loops = (r) => [r.pts, ...(r.holes ?? [])];
+const inRoom = (p, r) => pointInPolygon(p, r.pts) && !(r.holes ?? []).some((h) => pointInPolygon(p, h));
+/** Rooms that overlap or share a stretch of wall. A corner in common is not enough. */
+function neighbours(a, b) {
+  if (!boxesTouch(bbox(a.pts), bbox(b.pts))) return false;
+  const close = (x, y) => { let n = 0; for (const [p, q] of edgesOf(x.pts)) { const l = dist(p, q), k = Math.max(1, Math.ceil(l / 0.25)); for (let i = 0; i < k; i++) { const t = (i + 0.5) / k, m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; if ((pointInPolygon(m, y.pts) || distToPolyline(m, y.pts, true) < 0.05) && ++n > 2) return true; } } return false; };
+  return close(a, b) || close(b, a);
+}
+/** Outline of several rooms taken as one, without what is carved out of them: closed loops of points. */
+function outlineOf(rooms, carved = []) {
+  const all = [...rooms, ...carved], edges = all.map((r) => loops(r).flatMap((l) => edgesOf(l))), seen = new Set(), out = [];
+  const covered = (p) => rooms.some((r) => inRoom(p, r)) && !carved.some((r) => inRoom(p, r));
+  all.forEach((_, i) => { for (const [a, b] of edges[i]) {
+    const box = bbox([a, b]), cuts = []; edges.forEach((list, j) => { if (j !== i) for (const [c, d] of list) if (boxesTouch(bbox([c, d]), box)) cuts.push(...crossings(a, b, c, d)); });
+    for (const [p, q] of splitAt(a, b, cuts)) {
+      const l = dist(p, q); if (l < 1e-3) continue; const m = mid(p, q), n = [(-(q[1] - p[1]) / l) * 0.01, ((q[0] - p[0]) / l) * 0.01], key = `${Math.round(m[0] * 200)},${Math.round(m[1] * 200)}`;
+      if (seen.has(key) || covered([m[0] + n[0], m[1] + n[1]]) === covered([m[0] - n[0], m[1] - n[1]])) continue; seen.add(key); out.push([p, q]);
+    }
+  } });
+  return chainSegments(out).filter((c) => c.closed).map((c) => simplifyClosed(c.points, 0.04)).filter((l) => l.length > 2);
+}
+const cache = new WeakMap();
+/** The roofs of a floor: { id, style, rooms, loops, box }. box is what the picture covers, with the eaves and the shadow. */
+function roofsOf(map) {
+  if (cache.has(map.rooms)) return cache.get(map.rooms);
+  const left = map.rooms.filter((r) => r.op !== "sub" && ROOF_STYLES[r.roof?.style]), carved = map.rooms.filter((r) => r.op === "sub"), out = [];
+  while (left.length) {
+    const group = [left.shift()]; if (!group[0].roof.alone) for (let i = 0; i < group.length; i++) for (let j = left.length - 1; j >= 0; j--) if (!left[j].roof.alone && left[j].roof.style === group[0].roof.style && neighbours(group[i], left[j])) group.push(...left.splice(j, 1));
+    const lines = outlineOf(group, carved); if (!lines.length) continue; const b = bbox(lines.flat());
+    out.push({ id: `telhado-${group.map((r) => r.id).sort()[0]}`, style: group[0].roof.style, rooms: group.map((r) => r.id), loops: lines, box: { x: b.x0 - PAD, y: b.y0 - PAD, w: b.x1 - b.x0 + PAD * 2, h: b.y1 - b.y0 + PAD * 2 } });
+  }
+  cache.set(map.rooms, out); return out;
+}
+/** The roof over a point, if any. */
+const roofAt = (map, p) => roofsOf(map).find((r) => map.rooms.some((x) => r.rooms.includes(x.id) && inRoom(p, x))) ?? null;
+
+return { ROOF_STYLES, EAVES, outlineOf, roofsOf, roofAt };
+})();
+const $src_core_model_js = (() => {
+const { GRID_KINDS, INKS, PORTAL_KINDS, THEMES, WALL_KINDS } = $src_core_kinds_js;
+const { BASE_FLOOR, FLOOR_LISTS } = $src_core_floors_js;
+const { clamp, uid } = $src_core_util_js;
+const { cleanLook } = $src_core_people_js;
+const { cleanVersion } = $src_core_versions_js;
+const { PEOPLE_ROLES, SOUND_KINDS, STAIR_KINDS, WEATHERS, ZONE_KINDS } = $src_core_life_js;
+const { ROOF_STYLES } = $src_core_roofs_js;
+
+const FORMAT = "forja-mapa";
+const MAX_CELLS = 200;
+/** Everything the user places lives in one of these lists. Items are never mutated, always replaced. */
+const LISTS = ["rooms", "paths", "walls", "portals", "objects", "lights", "texts", "sounds", "zones", "stairs", "people", "notes"];
+
+const HEX = 2 / Math.sqrt(3);
+
+function newMap({ name = "Novo mapa", theme = "fantasia", cols = 30, rows = 20, ...rest } = {}) {
+  const preset = THEMES[theme] ?? THEMES.fantasia;
+  return {
+    format: FORMAT, version: 1, id: uid(), name, theme, cols, rows,
+    seed: Math.floor(Math.random() * 1e9),
+    base: preset.base, ink: preset.ink ?? "cor",
+    grid: { type: "square", color: "#000000", alpha: 0.25, baked: false, distance: preset.distance, units: preset.units },
+    darkness: 0, globalLight: true, weather: "", dry: true, border: true,
+    terrain: [], rooms: [], paths: [], walls: [], portals: [], objects: [], lights: [], texts: [], notes: [], sounds: [], zones: [], people: [], stairs: [], story: null,
+    floors: [{ id: BASE_FLOOR, name: "Térreo" }], floor: BASE_FLOOR, ground: BASE_FLOOR, stash: {}, versions: [],
+    backdrop: null, place: null, assets: {},
+    ...rest,
+  };
+}
+
+/** Size of the map in cells. Hexes overlap, so rows and columns do not add up one to one. */
+function worldSize(map) {
+  const { cols, rows } = map;
+  if (map.grid.type === "hexR") return { w: cols + (rows > 1 ? 0.5 : 0), h: HEX * (0.75 * (rows - 1) + 1) };
+  if (map.grid.type === "hexC") return { w: HEX * (0.75 * (cols - 1) + 1), h: rows + (cols > 1 ? 0.5 : 0) };
+  return { w: cols, h: rows };
+}
+
+function hexCenter(type, col, row) {
+  if (type === "hexR") return [col + 0.5 + (row & 1 ? 0.5 : 0), HEX * (0.5 + 0.75 * row)];
+  return [HEX * (0.5 + 0.75 * col), row + 0.5 + (col & 1 ? 0.5 : 0)];
+}
+function hexCorners(type, [cx, cy]) {
+  const start = type === "hexR" ? Math.PI / 6 : 0;
+  return Array.from({ length: 6 }, (_, i) => {
+    const a = start + (i * Math.PI) / 3;
+    return [cx + (Math.cos(a) * HEX) / 2, cy + (Math.sin(a) * HEX) / 2];
+  });
+}
+function nearestHex(type, [x, y]) {
+  const guess = type === "hexR" ? [x - 0.5, (y / HEX - 0.5) / 0.75] : [(x / HEX - 0.5) / 0.75, y - 0.5];
+  let best = null, bestD = Infinity;
+  for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+    const c = hexCenter(type, Math.round(guess[0]) + dc, Math.round(guess[1]) + dr);
+    const d = Math.hypot(c[0] - x, c[1] - y);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best;
+}
+
+/** step: fraction of a cell (1, 0.5, 0.25) or 0 for free placement. */
+function snapPoint(map, p, step) {
+  if (!step) return p;
+  if (map.grid.type === "hexR" || map.grid.type === "hexC") {
+    const c = nearestHex(map.grid.type, p);
+    const spots = [c, ...hexCorners(map.grid.type, c)];
+    return spots.reduce((a, b) => (Math.hypot(a[0] - p[0], a[1] - p[1]) <= Math.hypot(b[0] - p[0], b[1] - p[1]) ? a : b));
+  }
+  return [Math.round(p[0] / step) * step, Math.round(p[1] / step) * step];
+}
+
+const num = (v, fallback) => (Number.isFinite(v) ? v : fallback);
+const isPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+
+const texts = (v) => (Array.isArray(v) ? v.map((t) => String(t ?? "")) : []);
+const pairs = (v) => (Array.isArray(v) ? v.filter(Array.isArray).map(([a, b]) => [String(a ?? ""), String(b ?? "")]) : []);
+/** The adventure that goes with a map. Missing parts stay empty. */
+function cleanStory(s) {
+  const out = {};
+  for (const k of ["title", "genre", "level", "players", "time", "pitch", "scaling"]) out[k] = String(s[k] ?? "");
+  for (const k of ["premise", "truth", "hooks"]) out[k] = texts(s[k]);
+  return { ...out, people: pairs(s.people), endings: pairs(s.endings), events: { title: String(s.events?.title ?? ""), steps: texts(s.events?.steps) } };
+}
+
+const placed = (i) => Number.isFinite(i.x) && Number.isFinite(i.y);
+const line = (min) => (i) => Array.isArray(i.pts) && i.pts.length >= min && i.pts.every(isPoint);
+/** The lists of one floor, without what cannot be drawn. */
+function cleanFloor(raw, assets) {
+  const list = (name, ok) => (Array.isArray(raw[name]) ? raw[name].filter((i) => i && ok(i)) : []);
+  const text = (v) => String(v ?? "");
+  const out = {
+    terrain: list("terrain", (s) => line(1)(s) && s.r > 0), rooms: list("rooms", line(3)).map((r) => (r.roof && !ROOF_STYLES[r.roof.style] ? { ...r, roof: undefined } : r)), paths: list("paths", line(2)),
+    walls: list("walls", (w) => line(2)(w) && WALL_KINDS[w.kind]), portals: list("portals", (p) => placed(p) && PORTAL_KINDS[p.kind] && p.width > 0),
+    objects: list("objects", (o) => placed(o) && typeof o.asset === "string"), lights: list("lights", placed), texts: list("texts", (t) => placed(t) && typeof t.text === "string"),
+    notes: list("notes", placed).map((n) => ({ ...n, label: text(n.label), title: text(n.title), read: text(n.read), text: text(n.text) })),
+    sounds: list("sounds", (s) => placed(s) && s.radius > 0 && (SOUND_KINDS[s.kind] || assets[s.file])),
+    zones: list("zones", (z) => line(3)(z) && ZONE_KINDS[z.kind]).map((z) => ({ ...ZONE_KINDS[z.kind].defaults, name: "", ...z })),
+    people: list("people", (p) => placed(p) && p.look && typeof p.look === "object").map((p) => ({ ...p, look: cleanLook(p.look), name: text(p.name), notes: text(p.notes), size: clamp(num(p.size, 1), 0.5, 8), role: PEOPLE_ROLES[p.role] ? p.role : "neutro" })),
+  };
+  for (const name of FLOOR_LISTS) if (name !== "terrain") out[name] = out[name].map((i) => (i.id ? i : { ...i, id: uid() }));
+  const p = raw.place, place = assets[raw.backdrop] && p && [p.x, p.y, p.w, p.h].every(Number.isFinite) && p.w > 0 && p.h > 0 ? { x: p.x, y: p.y, w: p.w, h: p.h } : null;
+  return { ...out, base: raw.base, border: raw.border !== false, backdrop: assets[raw.backdrop] ? raw.backdrop : null, place };
+}
+
+/** Read a map from a file: fill in what is missing and drop what cannot be drawn. */
+function normalizeMap(raw) {
+  if (!raw || typeof raw !== "object" || raw.format !== FORMAT) throw new Error("Este arquivo não é um mapa da Forja de Mapas.");
+  if (raw.version > 1) throw new Error("Este mapa foi feito numa versão mais nova da Forja de Mapas. Atualize o programa para abrir.");
+  const base = newMap({ theme: THEMES[raw.theme] ? raw.theme : "fantasia" });
+  const map = { ...base, ...raw, theme: base.theme, grid: { ...base.grid, ...raw.grid }, assets: { ...raw.assets } };
+  map.id = typeof raw.id === "string" ? raw.id : base.id;
+  map.name = String(raw.name ?? base.name);
+  map.cols = Math.round(clamp(num(raw.cols, 30), 1, MAX_CELLS));
+  map.rows = Math.round(clamp(num(raw.rows, 20), 1, MAX_CELLS));
+  map.darkness = clamp(num(raw.darkness, 0), 0, 1);
+  if (!WEATHERS[map.weather]) map.weather = "";
+  map.dry = raw.dry !== false;
+  if (!INKS[map.ink]) map.ink = base.ink;
+  if (!GRID_KINDS[map.grid.type]) map.grid.type = "square";
+  Object.assign(map, cleanFloor({ ...raw, base: raw.base ?? base.base }, map.assets));
+  // Floors: keep only the ones that have contents, and always at least the open one.
+  const stash = raw.stash && typeof raw.stash === "object" ? raw.stash : {};
+  map.floor = typeof raw.floor === "string" ? raw.floor : BASE_FLOOR;
+  map.floors = (Array.isArray(raw.floors) ? raw.floors : []).filter((f) => f?.id === map.floor || (typeof f?.id === "string" && stash[f.id])).map((f) => ({ id: f.id, name: String(f.name ?? "Andar") }));
+  if (!map.floors.some((f) => f.id === map.floor)) map.floors.push({ id: map.floor, name: "Térreo" });
+  map.ground = map.floors.some((f) => f.id === raw.ground) ? raw.ground : map.floors[0].id;
+  map.stash = Object.fromEntries(map.floors.filter((f) => f.id !== map.floor).map((f) => [f.id, cleanFloor({ ...stash[f.id], base: stash[f.id].base ?? base.base }, map.assets)]));
+  const known = new Set(map.floors.map((f) => f.id));
+  map.stairs = (Array.isArray(raw.stairs) ? raw.stairs : []).filter((i) => i && placed(i) && STAIR_KINDS[i.kind] && Array.isArray(i.floors)).map((i) => ({ ...i, id: i.id ?? uid(), floors: i.floors.filter((f) => known.has(f)) })).filter((i) => i.floors.length > 1);
+  map.versions = (Array.isArray(raw.versions) ? raw.versions : []).map(cleanVersion).filter(Boolean);
+  map.story = raw.story && typeof raw.story === "object" ? cleanStory(raw.story) : null;
+  return map;
+}
+
+/** Names of what the floors are drawn with: textures, walls, paths and doors, built in or of the user's own. */
+const looksOf = (f) => [f.base, ...f.rooms.flatMap((r) => [r.floor, r.wall?.style]), ...f.terrain.map((s) => s.tex), ...f.walls.map((w) => w.style), ...f.paths.map((p) => p.style)];
+/** Everything the map refers to by name, on every floor. */
+const usedAssets = (map) => new Set([map, ...Object.values(map.stash)].flatMap((f) => [f.backdrop, ...looksOf(f), ...f.portals.map((p) => p.skin), ...f.objects.map((o) => o.asset), ...f.sounds.map((o) => o.file), ...f.people.map((o) => o.look.asset)]).filter(Boolean));
+/** Collections of the library that this map carries pictures from. */
+function borrowedFrom(map) { const used = usedAssets(map); return [...new Set(Object.entries(map.assets).filter(([id, a]) => a.from && used.has(id)).map(([, a]) => a.from))]; }
+
+/** Custom pictures that nothing on the map uses only make the file bigger. */
+function pruneAssets(map) {
+  const used = usedAssets(map);
+  const assets = Object.fromEntries(Object.entries(map.assets).filter(([id]) => used.has(id)));
+  return { ...map, assets };
+}
+
+return { FORMAT, MAX_CELLS, LISTS, newMap, worldSize, hexCenter, hexCorners, nearestHex, snapPoint, cleanStory, normalizeMap, looksOf, usedAssets, borrowedFrom, pruneAssets };
+})();
+const $src_core_walls_js = (() => {
+const { PORTAL_KINDS, WALL_KINDS } = $src_core_kinds_js;
+const {
+  bbox, boxesTouch, chainSegments, crossings, dist, edgesOf, ellipsePoints, mid, pointInPolygon, projectToSegment,
+  rotatePoint, simplify, simplifyClosed, smoothCurve, splitAt, JOIN, distToPolyline,
+} = $src_core_geometry_js;
+const { round4 } = $src_core_util_js;
+const { worldSize } = $src_core_model_js;
+
+const segmentKey = (a, b) => {
+  const k = (p) => `${Math.round(p[0] * 500)},${Math.round(p[1] * 500)}`;
+  const [p, q] = [k(a), k(b)];
+  return p < q ? `${p}|${q}` : `${q}|${p}`;
+};
+
+/** A room is one outline plus, sometimes, holes (the pillars of a cave, the middle of a ring corridor). */
+const loopsOf = (room) => (room.holes?.length ? [room.pts, ...room.holes] : [room.pts]);
+const insideRoom = (p, room) => pointInPolygon(p, room.pts) && !(room.holes ?? []).some((h) => pointInPolygon(p, h)) &&
+  loopsOf(room).every((l) => distToPolyline(p, l, true) > JOIN);
+
+/**
+ * Walls that come from rooms.
+ * Rooms that overlap open into each other; rooms that only touch keep one wall between them.
+ * A room with merge === false always keeps its full outline. "sub" shapes carve holes.
+ */
+function deriveRoomWalls(rooms) {
+  const shapes = rooms.map((room) => ({ room, pts: room.pts, box: bbox(room.pts), edges: loopsOf(room).flatMap((l) => edgesOf(l)) }));
+  const adds = shapes.filter((s) => s.room.op !== "sub" && s.room.wall);
+  const subs = shapes.filter((s) => s.room.op === "sub");
+  const seen = new Set();
+  const out = [];
+  const inside = (p, s) => p[0] >= s.box.x0 && p[0] <= s.box.x1 && p[1] >= s.box.y0 && p[1] <= s.box.y1 && insideRoom(p, s.room);
+
+  const emit = (shape, wall, keep) => {
+    const near = [...adds, ...subs].filter((s) => s !== shape && boxesTouch(s.box, shape.box));
+    for (const [a, b] of shape.edges) {
+      const edgeBox = bbox([a, b]);
+      const cuts = [];
+      for (const other of near) {
+        if (!boxesTouch(other.box, edgeBox)) continue;
+        for (const [c, d] of other.edges) if (boxesTouch(bbox([c, d]), edgeBox)) cuts.push(...crossings(a, b, c, d));
+      }
+      for (const [p, q] of splitAt(a, b, cuts)) {
+        const m = mid(p, q);
+        const source = keep(m, near);
+        if (!source) continue;
+        const key = segmentKey(p, q);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const look = wall ?? source.room.wall;
+        out.push({ a: p, b: q, kind: look.kind ?? "solida", style: look.style, thickness: look.thickness, source: { list: "rooms", id: shape.room.id } });
+      }
+    }
+  };
+
+  for (const shape of adds) {
+    emit(shape, shape.room.wall, (m, near) => {
+      for (const other of near) {
+        if (other.room.op === "sub") { if (inside(m, other)) return null; continue; }
+        // An isolated room keeps its outline and also clears whatever passes under it.
+        if (shape.room.merge === false && other.room.merge !== false) continue;
+        if (inside(m, other)) return null;
+      }
+      return shape;
+    });
+  }
+  for (const shape of subs) {
+    emit(shape, null, (m, near) => {
+      if (near.some((o) => o.room.op === "sub" && inside(m, o))) return null;
+      return near.findLast((o) => o.room.op !== "sub" && inside(m, o)) ?? null;
+    });
+  }
+  return out;
+}
+
+const roomCache = new WeakMap();
+/** All wall pieces before doors are cut into them. */
+function baseSegments(map) {
+  let fromRooms = roomCache.get(map.rooms);
+  if (!fromRooms) roomCache.set(map.rooms, (fromRooms = deriveRoomWalls(map.rooms)));
+  const manual = map.walls.flatMap((w) =>
+    edgesOf(w.pts, !!w.closed).map(([a, b]) => ({ a, b, kind: w.kind, style: w.style, thickness: w.thickness, source: { list: "walls", id: w.id } })));
+  return [...fromRooms, ...manual];
+}
+
+function portalEnds(portal) {
+  const dx = (Math.cos(portal.rot) * portal.width) / 2, dy = (Math.sin(portal.rot) * portal.width) / 2;
+  return [[round4(portal.x - dx), round4(portal.y - dy)], [round4(portal.x + dx), round4(portal.y + dy)]];
+}
+
+/** How far from the wall line a door still counts as being on it. Rocky walls wobble. */
+const PORTAL_REACH = 0.35;
+
+/**
+ * Cut a crooked wall by following it: drop the stretch between the points nearest to each door end.
+ * Returns null when the door is not sitting on a single continuous line.
+ */
+function cutAlong(segments, portal, p1, p2) {
+  let host = null, near = PORTAL_REACH;
+  for (const seg of segments) {
+    const { d } = projectToSegment([portal.x, portal.y], seg.a, seg.b);
+    if (d < near) { near = d; host = seg; }
+  }
+  if (!host) return null;
+  const lean = Math.atan2(host.b[1] - host.a[1], host.b[0] - host.a[0]) - portal.rot;
+  if (Math.abs(Math.sin(lean)) < 0.01 && dist(host.a, host.b) >= portal.width - 0.01) return null;
+  const same = (s) => s.source.list === host.source.list && s.source.id === host.source.id;
+  const nearest = (line, p) => {
+    let best = null;
+    edgesOf(line.points, line.closed).forEach(([a, b], i) => {
+      const hit = projectToSegment(p, a, b);
+      if (!best || hit.d < best.d) best = { ...hit, i };
+    });
+    return best;
+  };
+  for (const line of chainSegments(segments.filter(same).map((s) => [s.a, s.b]))) {
+    if (distToPolyline([portal.x, portal.y], line.points, line.closed) > near + 1e-6) continue;
+    const edges = edgesOf(line.points, line.closed);
+    const hits = [{ ...nearest(line, p1), end: p1 }, { ...nearest(line, p2), end: p2 }].sort((a, b) => a.i + a.t - b.i - b.t);
+    if (hits.some((h) => h.d > PORTAL_REACH * 2)) return null;
+    const [h1, h2] = hits;
+    const inner = [h1.point, ...edges.slice(h1.i, h2.i).map((e) => e[1]), h2.point];
+    const outer = [h2.point, ...edges.slice(h2.i).map((e) => e[1]), ...edges.slice(0, h1.i).map((e) => e[1]), h1.point];
+    const long = (l) => l.reduce((n, q, i) => (i ? n + dist(l[i - 1], q) : 0), 0);
+    let keep;
+    if (line.closed) keep = long(inner) <= long(outer) ? [[h2.end, ...outer, h1.end]] : [[h1.end, ...inner, h2.end]];
+    else keep = [[...edges.slice(0, h1.i + 1).map((e) => e[0]), h1.point, h1.end], [h2.end, h2.point, ...edges.slice(h2.i).map((e) => e[1])]];
+    const own = new Set(line.points.map((q) => q.join()));
+    const rest = segments.filter((s) => !(same(s) && own.has(s.a.join()) && own.has(s.b.join())));
+    return { host, segments: [...rest, ...keep.flatMap((l) => edgesOf(l, false).map(([a, b]) => ({ ...host, a, b })))] };
+  }
+  return null;
+}
+
+/** Remove from every wall the stretch occupied by a door, window or passage. */
+function cutPortals(segments, portals) {
+  let current = segments;
+  const doors = [];
+  for (const portal of portals) {
+    const half = portal.width / 2;
+    const [p1, p2] = portalEnds(portal);
+    const followed = cutAlong(current, portal, p1, p2);
+    if (followed) { current = followed.segments; doors.push({ portal, a: p1, b: p2, host: followed.host }); continue; }
+    const next = [];
+    const loose = [];
+    let host = null;
+    for (const seg of current) {
+      const a = rotatePoint(seg.a, -portal.rot, [portal.x, portal.y]);
+      const b = rotatePoint(seg.b, -portal.rot, [portal.x, portal.y]);
+      a[0] -= portal.x; a[1] -= portal.y; b[0] -= portal.x; b[1] -= portal.y;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const span = clipToBox(a, dx, dy, half, PORTAL_REACH);
+      // Walls that meet the door head-on are other walls, not the one holding it.
+      if (!span || Math.abs(dy) > Math.abs(dx) * 1.8 || (span[1] - span[0]) * Math.hypot(dx, dy) < 1e-3) { next.push(seg); continue; }
+      host ??= seg;
+      const at = (t) => [round4(seg.a[0] + (seg.b[0] - seg.a[0]) * t), round4(seg.a[1] + (seg.b[1] - seg.a[1]) * t)];
+      const len = dist(seg.a, seg.b);
+      if (span[0] * len > 2e-3) { const p = at(span[0]); next.push({ ...seg, b: p }); loose.push([p, seg]); }
+      if ((1 - span[1]) * len > 2e-3) { const p = at(span[1]); next.push({ ...seg, a: p }); loose.push([p, seg]); }
+    }
+    // On crooked walls the cut ends and the door do not line up; close the crack so no light leaks.
+    for (const [p, seg] of loose) {
+      const end = dist(p, p1) < dist(p, p2) ? p1 : p2;
+      if (dist(p, end) > 5e-3) next.push({ ...seg, a: p, b: end });
+    }
+    current = next;
+    doors.push({ portal, a: p1, b: p2, host });
+  }
+  return { segments: current, doors };
+}
+
+/** Range of a + t*d that lies in |x| <= hx, |y| <= hy. */
+function clipToBox(a, dx, dy, hx, hy) {
+  let t0 = 0, t1 = 1;
+  for (const [p, d, h] of [[a[0], dx, hx], [a[1], dy, hy]]) {
+    if (Math.abs(d) < 1e-9) { if (Math.abs(p) > h) return null; continue; }
+    let u = (-h - p) / d, v = (h - p) / d;
+    if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v);
+  }
+  return t1 > t0 ? [t0, t1] : null;
+}
+
+const groupBy = (items, key) => {
+  const groups = new Map();
+  for (const item of items) {
+    const k = key(item);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(item);
+  }
+  return groups;
+};
+
+/** Lines to paint: one entry per continuous stretch of the same wall style. */
+function visualChains(map) {
+  const drawn = baseSegments(map).filter((s) => s.style && s.style !== "nenhum");
+  const opened = cutPortals(drawn, map.portals.filter((p) => PORTAL_KINDS[p.kind].look !== "hidden")).segments;
+  return [...groupBy(opened, (s) => `${s.style}|${s.thickness}`).values()].flatMap((group) =>
+    chainSegments(group.map((s) => [s.a, s.b])).map((c) => ({ ...c, style: group[0].style, thickness: group[0].thickness })));
+}
+
+/** Outline, in map cells, of the part of an object that blocks things. */
+function objectOutline(object) {
+  const [w, h] = [object.w * (object.blockScale ?? 0.86), object.h * (object.blockScale ?? 0.86)];
+  const pts = object.blockShape === "round"
+    ? ellipsePoints(0, 0, w / 2, h / 2, 8)
+    : [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  return pts.map((p) => {
+    const [x, y] = rotatePoint(p, object.rot ?? 0);
+    return [round4(object.x + x), round4(object.y + y)];
+  });
+}
+
+/** Shorter than this (in cells) is noise, not a wall. */
+const MIN_WALL = 0.02;
+
+/**
+ * The walls Foundry receives, in cells. Few and long: rocky outlines are simplified,
+ * because every extra wall costs performance at the table.
+ */
+function vttWalls(map, { tolerance = 0.07 } = {}) {
+  const { segments, doors } = cutPortals(baseSegments(map), map.portals);
+  const out = [];
+  for (const group of groupBy(segments, (s) => s.kind).values()) {
+    const { kind } = group[0];
+    const add = (a, b) => { if (dist(a, b) > MIN_WALL) out.push({ a, b, kind, door: 0 }); };
+    for (const chain of chainSegments(group.map((s) => [s.a, s.b]))) {
+      const pts = chain.closed ? simplifyClosed(chain.points, tolerance) : simplify(chain.points, tolerance);
+      for (const [a, b] of edgesOf(pts, chain.closed)) add(a, b);
+    }
+  }
+  for (const { portal, a, b } of doors) {
+    if (!PORTAL_KINDS[portal.kind].wall) continue;
+    out.push({ a, b, kind: "portal", portal, door: PORTAL_KINDS[portal.kind].door });
+  }
+  for (const object of map.objects) {
+    if (!object.block || object.tile) continue;
+    for (const [a, b] of edgesOf(objectOutline(object))) out.push({ a, b, kind: object.block, door: 0, object: object.id });
+  }
+  for (const path of map.paths) {
+    if (!path.block) continue;
+    for (const [a, b] of edgesOf(simplify(smoothCurve(path.pts), tolerance), false)) out.push({ a, b, kind: path.block, door: 0, path: path.id });
+  }
+  if (map.border) {
+    const { w, h } = worldSize(map);
+    for (const [a, b] of edgesOf([[0, 0], [w, 0], [w, h], [0, h]])) out.push({ a, b, kind: "solida", door: 0, border: true });
+  }
+  return out;
+}
+
+const restrictionsOf = (wall) => {
+  const k = wall.kind === "portal" ? PORTAL_KINDS[wall.portal.kind] : WALL_KINDS[wall.kind];
+  return { move: k.move, sight: k.sight, light: k.light, sound: k.sound };
+};
+
+/** Nearest place on a wall for a door of the given width, or null when nothing is in reach. */
+function snapPortal(map, p, width, reach = 0.9) {
+  let best = null;
+  for (const seg of baseSegments(map)) {
+    if (seg.kind !== "solida" && seg.kind !== "invisivel") continue;
+    const hit = projectToSegment(p, seg.a, seg.b);
+    if (hit.d < reach && (!best || hit.d < best.d)) best = { ...hit, seg };
+  }
+  if (!best) return null;
+  const { seg } = best;
+  const rot = Math.atan2(seg.b[1] - seg.a[1], seg.b[0] - seg.a[0]);
+  const flat = ((rot % Math.PI) + Math.PI) % Math.PI;
+  let [x, y] = best.point;
+  // Along straight walls, line the opening up with the squares of the grid.
+  const step = (v) => { const off = (width / 2) % 1; return Math.round((v - off) * 2) / 2 + off; };
+  if (map.grid.type === "square" && dist(seg.a, seg.b) >= width) {
+    if (flat < 0.01 || flat > Math.PI - 0.01) x = step(x);
+    else if (Math.abs(flat - Math.PI / 2) < 0.01) y = step(y);
+    const back = projectToSegment([x, y], seg.a, seg.b);
+    [x, y] = back.point;
+  }
+  return { x: round4(x), y: round4(y), rot: round4(flat > Math.PI - 0.01 ? 0 : flat), seg };
+}
+
+/** What moves together with a room: doors on its outline and things standing on its floor. */
+function roomContents(map, room) {
+  const on = (x, y) => insideRoom([x, y], room);
+  const edge = loopsOf(room).flatMap((l) => edgesOf(l));
+  return {
+    portals: map.portals.filter((p) => edge.some(([a, b]) => projectToSegment([p.x, p.y], a, b).d < 0.3)).map((p) => p.id),
+    objects: map.objects.filter((o) => on(o.x, o.y)).map((o) => o.id),
+    lights: map.lights.filter((l) => on(l.x, l.y)).map((l) => l.id),
+    texts: map.texts.filter((t) => on(t.x, t.y)).map((t) => t.id),
+    notes: map.notes.filter((n) => on(n.x, n.y)).map((n) => n.id),
+    sounds: map.sounds.filter((n) => on(n.x, n.y)).map((n) => n.id),
+    people: map.people.filter((n) => on(n.x, n.y)).map((n) => n.id),
+    zones: map.zones.filter((z) => { const b = bbox(z.pts); return on(b.x0 + b.w / 2, b.y0 + b.h / 2); }).map((z) => z.id),
+  };
+}
+
+/** Problems worth telling the user about before exporting. */
+function checkMap(map) {
+  const notes = [];
+  const { doors } = cutPortals(baseSegments(map), map.portals);
+  const orphans = doors.filter((d) => !d.host);
+  if (orphans.length) notes.push({ level: "warn", text: orphans.length === 1 ? "1 porta ou janela está fora de qualquer parede." : `${orphans.length} portas ou janelas estão fora de qualquer parede.`, ids: orphans.map((d) => d.portal.id) });
+  const { w, h } = worldSize(map);
+  const outside = ["objects", "lights", "portals"].flatMap((l) => map[l].filter((i) => i.x < 0 || i.y < 0 || i.x > w || i.y > h));
+  if (outside.length) notes.push({ level: "warn", text: `${outside.length} ${outside.length === 1 ? "item está" : "itens estão"} fora da área do mapa.`, ids: outside.map((i) => i.id) });
+  if (map.darkness >= 0.6 && !map.globalLight && !map.lights.length && !map.objects.some((o) => o.light)) notes.push({ level: "warn", text: "O mapa está escuro e não tem nenhuma luz.", ids: [] });
+  return notes;
+}
+
+return { loopsOf, deriveRoomWalls, baseSegments, portalEnds, cutPortals, visualChains, objectOutline, vttWalls, restrictionsOf, snapPortal, roomContents, checkMap };
+})();
+const $src_core_vision_js = (() => {
+const { LIMITED, NONE } = $src_core_kinds_js;
+const { restrictionsOf } = $src_core_walls_js;
+const { TAU } = $src_core_util_js;
+
+/** Walls prepared for casting rays. sense: "sight" or "light". */
+function occluders(walls, sense) {
+  return walls.map((w) => ({ ax: w.a[0], ay: w.a[1], bx: w.b[0], by: w.b[1], level: restrictionsOf(w)[sense] })).filter((w) => w.level !== NONE);
+}
+
+/**
+ * The area seen from a point. A "limited" wall is itself visible: it only hides what comes after it
+ * once a second wall is crossed, the way Foundry does it.
+ */
+function visibleArea([ox, oy], radius, blockers) {
+  const near = blockers.filter((w) => {
+    if (Math.min(w.ax, w.bx) > ox + radius || Math.max(w.ax, w.bx) < ox - radius) return false;
+    return Math.min(w.ay, w.by) <= oy + radius && Math.max(w.ay, w.by) >= oy - radius;
+  });
+  const angles = [];
+  for (let i = 0; i < 72; i++) angles.push((i / 72) * TAU);
+  for (const w of near) for (const [x, y] of [[w.ax, w.ay], [w.bx, w.by]]) {
+    const a = Math.atan2(y - oy, x - ox);
+    angles.push(a - 1e-4, a, a + 1e-4);
+  }
+  const rays = angles.map((a) => ((a % TAU) + TAU) % TAU).sort((a, b) => a - b);
+  return rays.map((angle) => {
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    let hard = radius, soft1 = Infinity, soft2 = Infinity;
+    for (const w of near) {
+      const sx = w.bx - w.ax, sy = w.by - w.ay;
+      const den = dx * sy - dy * sx;
+      if (Math.abs(den) < 1e-12) continue;
+      const qx = w.ax - ox, qy = w.ay - oy;
+      const t = (qx * sy - qy * sx) / den;
+      const u = (qx * dy - qy * dx) / den;
+      if (t <= 1e-6 || u < -1e-9 || u > 1 + 1e-9 || t >= hard) continue;
+      if (w.level === LIMITED) {
+        // Two walls meeting at a corner are crossed at the same spot and count once.
+        if (t < soft1 - 1e-6) { soft2 = soft1; soft1 = t; } else if (t > soft1 + 1e-6 && t < soft2) soft2 = t;
+      } else hard = t;
+    }
+    const d = Math.min(hard, soft2);
+    return [ox + dx * d, oy + dy * d];
+  });
+}
+
+return { occluders, visibleArea };
+})();
+const $scripts_site_vivo_js = (() => {
+const { visibleArea } = $src_core_vision_js;
+
+/** The parts of the guide that answer to the person: the walk through the inn, swapping pictures, sounds and search. */
+const data = JSON.parse(document.getElementById("dados").textContent), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const picture = (src) => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+const away = (px, py, w) => { const dx = w.bx - w.ax, dy = w.by - w.ay, t = Math.max(0, Math.min(1, ((px - w.ax) * dx + (py - w.ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - w.ax - dx * t, py - w.ay - dy * t); };
+
+/** A map seen by one token. Walls and rays are the ones of the editor. */
+async function walk(canvas, scene, say = () => {}) {
+  const [closed, open] = await Promise.all([picture(scene.image), scene.open ? picture(scene.open) : null]), c = canvas.getContext("2d"), k = closed.width / scene.w;
+  canvas.width = closed.width; canvas.height = closed.height;
+  const mask = document.createElement("canvas"); mask.width = canvas.width / 2; mask.height = canvas.height / 2; const known = mask.getContext("2d"), dim = document.createElement("canvas"); dim.width = mask.width; dim.height = mask.height;
+  const doors = scene.doors.map((d) => ({ ...d, open: false })); let at = scene.start, goal = null, timer = 0, walls = scene.walls;
+  const standing = () => walls.filter((w) => w.door === undefined || !doors[w.door].open);
+  const outline = (x, pts, s) => { x.beginPath(); pts.forEach(([px, py], i) => x[i ? "lineTo" : "moveTo"](px * s, py * s)); x.closePath(); };
+  const paint = () => {
+    const seen = visibleArea(at, scene.reach, standing().filter((w) => w.level)), look = doors.filter((d) => d.open);
+    known.fillStyle = "#fff"; outline(known, seen, k / 2); known.fill();
+    c.fillStyle = "#0d2420"; c.fillRect(0, 0, canvas.width, canvas.height);
+    const draw = (x, s) => { x.drawImage(closed, 0, 0, scene.w * s, scene.h * s); for (const d of look) { const r = d.width / 2 + 0.25, f = open.width / scene.w; x.drawImage(open, (d.x - r) * f, (d.y - r) * f, r * 2 * f, r * 2 * f, (d.x - r) * s, (d.y - r) * s, r * 2 * s, r * 2 * s); } };
+    // What was seen before stays, dark, as in the game.
+    const m = dim.getContext("2d"); m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, dim.width, dim.height); draw(m, k / 2); m.globalCompositeOperation = "destination-in"; m.drawImage(mask, 0, 0);
+    c.globalAlpha = 0.24; c.drawImage(dim, 0, 0, canvas.width, canvas.height); c.globalAlpha = 1;
+    c.save(); outline(c, seen, k); c.clip(); draw(c, k); scene.over?.(c, k); c.restore();
+    const [x, y] = [at[0] * k, at[1] * k]; c.fillStyle = "rgba(0,0,0,.45)"; c.beginPath(); c.arc(x + 2, y + 4, k * 0.46, 0, 7); c.fill();
+    c.fillStyle = "#f5c518"; c.beginPath(); c.arc(x, y, k * 0.44, 0, 7); c.fill(); c.strokeStyle = "#14302b"; c.lineWidth = k * 0.07; c.stroke(); c.fillStyle = "#14302b"; c.beginPath(); c.arc(x, y, k * 0.15, 0, 7); c.fill();
+  };
+  const near = (p) => Math.min(9, ...standing().filter((w) => w.move && Math.min(w.ax, w.bx) < p[0] + 1 && Math.max(w.ax, w.bx) > p[0] - 1 && Math.min(w.ay, w.by) < p[1] + 1 && Math.max(w.ay, w.by) > p[1] - 1).map((w) => away(p[0], p[1], w)));
+  /** One small step; along the wall when it is in the way. */
+  const step = (size) => {
+    const dx = goal[0] - at[0], dy = goal[1] - at[1], d = Math.hypot(dx, dy); if (d < 0.05) return false; const s = Math.min(size, d) / d;
+    for (const [mx, my] of [[dx * s, dy * s], [Math.sign(dx) * Math.min(size, Math.abs(dx)), 0], [0, Math.sign(dy) * Math.min(size, Math.abs(dy))]]) {
+      const to = [Math.max(0.5, Math.min(scene.w - 0.5, at[0] + mx)), Math.max(0.5, Math.min(scene.h - 0.5, at[1] + my))], room = near(to);
+      if (Math.hypot(to[0] - at[0], to[1] - at[1]) > 0.02 && (room > 0.36 || room > near(at))) { at = to; return true; }
+    }
+    return false;
+  };
+  const run = () => { timer = 0; let moved = false; for (let i = 0; i < (calm ? 400 : 2); i++) if (goal && step(0.09)) moved = true; else break; if (moved) { paint(); timer = requestAnimationFrame(run); } else goal = null; };
+  const go = (p) => { goal = p; if (!timer) timer = requestAnimationFrame(run); };
+  const where = (e) => { const b = canvas.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * scene.w, ((e.clientY - b.top) / b.height) * scene.h]; };
+  const doorAt = (p) => doors.findIndex((d) => Math.hypot(d.x - p[0], d.y - p[1]) < Math.max(0.75, d.width / 2));
+  const swing = (i) => { doors[i].open = !doors[i].open; say(doors[i].secret ? (doors[i].open ? "Você achou a porta secreta" : "A porta secreta se fechou") : doors[i].open ? "Porta aberta" : "Porta fechada"); paint(); };
+  let held = false, touched = false;
+  canvas.addEventListener("pointerdown", (e) => { touched = true; const p = where(e), i = doorAt(p); if (i >= 0) return swing(i); held = e.pointerType === "mouse"; if (held) canvas.setPointerCapture(e.pointerId); go(p); });
+  canvas.addEventListener("pointermove", (e) => { const p = where(e); canvas.style.cursor = doorAt(p) >= 0 && !doors[doorAt(p)].secret ? "pointer" : "crosshair"; if (held) go(p); });
+  canvas.addEventListener("pointerup", () => { held = false; });
+  canvas.addEventListener("keydown", (e) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d) { e.preventDefault(); touched = true; go([at[0] + d[0], at[1] + d[1]]); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); touched = true; const i = doors.findIndex((x) => Math.hypot(x.x - at[0], x.y - at[1]) < 2); if (i >= 0) swing(i); }
+  });
+  paint();
+  return { paint, swing, set(next) { walls = next; known.clearRect(0, 0, mask.width, mask.height); at = scene.start; goal = null; paint(); },
+    /** The arrival: up the road, the door opens and the hall appears. Whoever touches the map takes over. */
+    async arrive(points) { for (const p of points) { if (touched) return; if (typeof p === "number") { if (!doors[p].open) swing(p); continue; } go(p); await new Promise((ok) => { const wait = () => (touched || !goal ? ok() : setTimeout(wait, 60)); setTimeout(wait, 80); }); } } };
+}
+
+const hero = document.getElementById("mesa"), heroSay = document.getElementById("mesa-diz");
+// The squares of the game, on the same lines as the ones of the mat around the map.
+const squares = (c, k) => { c.strokeStyle = "rgba(10, 26, 22, .22)"; c.lineWidth = k * 0.025; c.beginPath(); for (let x = 1; x < data.inn.w; x++) { c.moveTo(x * k, 0); c.lineTo(x * k, data.inn.h * k); } for (let y = 1; y < data.inn.h; y++) { c.moveTo(0, y * k); c.lineTo(data.inn.w * k, y * k); } c.stroke(); };
+walk(hero, { ...data.inn, over: squares }, (t) => { heroSay.textContent = t; }).then((w) => { hero.classList.add("pronta"); return w.arrive(data.inn.way); });
+
+const field = document.getElementById("campo");
+if (field) new IntersectionObserver(([e], me) => {
+  if (!e.isIntersecting) return; me.disconnect();
+  let kind = "solida"; const wallsOf = (id) => data.rock.walls.map((w) => ({ ...w, ...(w.rock ? data.rock.kinds[id] : {}) }));
+  const over = (c, k) => { const { color, dash } = data.rock.kinds[kind]; c.strokeStyle = color; c.lineWidth = k * 0.09; c.setLineDash(dash ? [k * 0.25, k * 0.16] : []); c.beginPath(); for (const w of data.rock.walls) if (w.rock) { c.moveTo(w.ax * k, w.ay * k); c.lineTo(w.bx * k, w.by * k); } c.stroke(); c.setLineDash([]); };
+  walk(field, { ...data.rock, walls: wallsOf(kind), over }).then((w) => { for (const b of document.querySelectorAll("[data-parede]")) b.addEventListener("click", () => { kind = b.dataset.parede; for (const o of document.querySelectorAll("[data-parede]")) o.setAttribute("aria-pressed", String(o === b)); w.set(wallsOf(kind)); }); });
+}, { rootMargin: "300px" }).observe(field);
+
+// Pictures that take turns in the same place.
+for (const box of document.querySelectorAll(".troca")) {
+  const img = box.querySelector("img"), text = box.querySelector("figcaption span");
+  for (const b of box.querySelectorAll("button")) b.addEventListener("click", () => { for (const o of box.querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b)); img.src = b.dataset.img; img.alt = b.dataset.alt; if (text) text.textContent = b.dataset.texto; });
+}
+
+// One sound at a time.
+const player = new Audio(); player.loop = true; let sounding = null;
+const quiet = () => { player.pause(); sounding?.setAttribute("aria-pressed", "false"); sounding = null; };
+for (const b of document.querySelectorAll("[data-som]")) b.addEventListener("click", async () => {
+  document.getElementById("som-diz").textContent = ""; if (sounding === b) return quiet(); quiet(); player.src = b.dataset.som; player.volume = 0.7; sounding = b; b.setAttribute("aria-pressed", "true");
+  try { await player.play(); } catch (e) { if (e.name !== "AbortError") { quiet(); document.getElementById("som-diz").textContent = "Não foi possível tocar este som neste navegador."; } }
+});
+
+document.getElementById("copiar").addEventListener("click", async (e) => {
+  const b = e.currentTarget, address = document.getElementById("endereco"); try { await navigator.clipboard.writeText(address.textContent); b.textContent = "Copiado"; } catch { getSelection().selectAllChildren(address); b.textContent = "Selecionado, use Ctrl+C"; }
+  setTimeout(() => { b.textContent = "Copiar"; }, 2500);
+});
+
+// Search: only the topics that have every word stay.
+const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), topics = [...document.querySelectorAll(".topico")].map((el) => ({ el, text: plain(el.textContent), link: document.querySelector(`#indice a[href="#${el.id}"]`) })), none = document.getElementById("nada");
+document.getElementById("busca").addEventListener("input", (e) => {
+  const words = plain(e.target.value).split(/\s+/).filter(Boolean); let n = 0;
+  for (const t of topics) { const ok = words.every((w) => t.text.includes(w)); t.el.hidden = !ok; t.link.parentElement.hidden = !ok; n += ok; }
+  for (const c of document.querySelectorAll(".capitulo")) c.hidden = !c.querySelector(".topico:not([hidden])"); for (const g of document.querySelectorAll("#indice ol > li")) g.hidden = !g.querySelector("li:not([hidden])"); none.hidden = n > 0;
+  if (words.length) for (const d of document.querySelectorAll(".topico:not([hidden]) details")) d.open = words.some((w) => plain(d.textContent).includes(w));
+});
+// Where the reader is.
+const menu = document.getElementById("indice"), narrow = matchMedia("(max-width: 900px)");
+const spy = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) for (const t of topics) { if (t.el === e.target) { t.link.setAttribute("aria-current", "true"); follow(t.link); } else t.link.removeAttribute("aria-current"); } }, { rootMargin: "-15% 0px -75% 0px" });
+const follow = (link) => { if (narrow.matches) return; const a = link.getBoundingClientRect(), b = menu.getBoundingClientRect(); if (a.top < b.top + 40 || a.bottom > b.bottom - 40) menu.scrollTop += a.top - b.top - b.height / 3; };
+for (const t of topics) spy.observe(t.el);
+for (const a of menu.querySelectorAll("a")) a.addEventListener("click", () => { if (narrow.matches) menu.querySelector("details").open = false; });
+const fold = () => { menu.querySelector("details").open = !narrow.matches; }; narrow.addEventListener("change", fold); fold();
+
+return {  };
+})();
+})();
+</script>
+</body>
+</html>
